@@ -1,0 +1,297 @@
+from __future__ import annotations
+
+import json
+import time
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import requests
+
+from backend.config import (
+    BASE_DIR,
+    KAKAO_CLIENT_SECRET,
+    KAKAO_REST_API_KEY,
+    KAKAO_TOKENS_PATH,
+    SITE_PUBLIC_URL,
+)
+
+KAKAO_TOKEN_URL = "https://kauth.kakao.com/oauth/token"
+KAKAO_MEMO_SEND_URL = "https://kapi.kakao.com/v2/api/talk/memo/default/send"
+
+# KakaoTalk text template official safe limit is 200 chars
+MAX_TEXT_LEN = 195
+
+
+class KakaoAuthError(RuntimeError):
+    pass
+
+
+def load_tokens(tokens_path: Optional[Path] = None) -> Dict[str, Any]:
+    path = tokens_path or KAKAO_TOKENS_PATH
+    if not path.exists():
+        raise KakaoAuthError(
+            f"카카오 토큰 파일({path.name})이 없습니다. 먼저 `python setup_kakao.py`로 최초 1회 인증을 완료해 주세요."
+        )
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save_tokens(tokens: Dict[str, Any], tokens_path: Optional[Path] = None) -> None:
+    path = tokens_path or KAKAO_TOKENS_PATH
+    path.write_text(json.dumps(tokens, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def refresh_access_token(tokens_path: Optional[Path] = None) -> str:
+    """
+    Refresh Kakao access_token using stored refresh_token.
+    Automatically persists the new refresh_token if Kakao returns a rotated one.
+    """
+    if not KAKAO_REST_API_KEY:
+        raise KakaoAuthError(".env에 KAKAO_REST_API_KEY가 설정되어 있지 않습니다.")
+
+    tokens = load_tokens(tokens_path)
+    refresh_token = (tokens.get("refresh_token") or "").strip()
+    if not refresh_token:
+        raise KakaoAuthError("kakao_tokens.json에 refresh_token이 없습니다. `python setup_kakao.py`를 다시 실행하세요.")
+
+    payload = {
+        "grant_type": "refresh_token",
+        "client_id": KAKAO_REST_API_KEY,
+        "refresh_token": refresh_token,
+    }
+    if KAKAO_CLIENT_SECRET:
+        payload["client_secret"] = KAKAO_CLIENT_SECRET
+
+    resp = requests.post(KAKAO_TOKEN_URL, data=payload, timeout=15)
+    if resp.status_code != 200:
+        raise KakaoAuthError(f"카카오 토큰 갱신 실패 (HTTP {resp.status_code}): {resp.text[:300]}")
+
+    data = resp.json()
+    new_access = (data.get("access_token") or "").strip()
+    if not new_access:
+        raise KakaoAuthError(f"카카오 토큰 응답에 access_token이 없습니다: {data}")
+
+    now_ts = int(time.time())
+    tokens["access_token"] = new_access
+    if data.get("expires_in"):
+        tokens["expires_at"] = now_ts + int(data["expires_in"])
+    # Rotate refresh_token automatically when Kakao issues a new one (within 1 month of expiry)
+    if data.get("refresh_token"):
+        tokens["refresh_token"] = data["refresh_token"]
+        if data.get("refresh_token_expires_in"):
+            tokens["refresh_token_expires_at"] = now_ts + int(data["refresh_token_expires_in"])
+    tokens["updated_at"] = datetime.now().isoformat(timespec="seconds")
+    save_tokens(tokens, tokens_path)
+    return new_access
+
+
+def send_kakao_text(
+    text: str,
+    button_title: str = "공모전 레이더 보기",
+    url: Optional[str] = None,
+    access_token: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Send a single text memo to KakaoTalk '나와의 채팅'."""
+    token = access_token or refresh_access_token()
+    target_url = (url or SITE_PUBLIC_URL or "http://127.0.0.1:8000").strip()
+    template_obj = {
+        "object_type": "text",
+        "text": text[:200],
+        "link": {
+            "web_url": target_url,
+            "mobile_web_url": target_url,
+        },
+        "button_title": button_title[:20],
+    }
+
+    resp = requests.post(
+        KAKAO_MEMO_SEND_URL,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/x-www-form-urlencoded;charset=utf-8",
+        },
+        data={"template_object": json.dumps(template_obj, ensure_ascii=False)},
+        timeout=15,
+    )
+    if resp.status_code != 200:
+        raise RuntimeError(f"카카오톡 발송 실패 (HTTP {resp.status_code}): {resp.text[:300]}")
+    return resp.json()
+
+
+def _ai_tag(ai_policy: str) -> str:
+    return {
+        "required": "[AI필수]",
+        "allowed": "[AI허용]",
+        "prohibited": "[AI금지]",
+    }.get((ai_policy or "").lower(), "[공모전]")
+
+
+def _short_prize(item: Dict[str, Any]) -> str:
+    pb = item.get("prize_breakdown") or []
+    if isinstance(pb, str):
+        try:
+            pb = json.loads(pb)
+        except Exception:
+            pb = []
+    if isinstance(pb, list) and pb:
+        first = pb[0]
+        if isinstance(first, dict):
+            rk = str(first.get("rank") or "").strip()
+            amt = str(first.get("amount") or "").strip()
+            if rk and amt:
+                return f"{rk} {amt}"[:28]
+            if amt:
+                return amt[:28]
+    ps = str(item.get("prize_summary") or "").strip()
+    return ps[:28] if ps else ""
+
+
+def _short_dday(item: Dict[str, Any]) -> str:
+    if item.get("is_rolling"):
+        return "상시"
+    dl = (item.get("deadline_date") or "").strip()
+    if not dl:
+        return "일정확인"
+    try:
+        diff = (datetime.strptime(dl[:10], "%Y-%m-%d").date() - date.today()).days
+        if diff == 0:
+            return "오늘마감"
+        if diff > 0:
+            return f"D-{diff}"
+        return "마감"
+    except Exception:
+        return dl[:10]
+
+
+def format_daily_messages(
+    new_items: List[Dict[str, Any]],
+    total_active: int = 0,
+    run_date: Optional[str] = None,
+    max_messages: int = 4,
+) -> List[str]:
+    """
+    Format PC-Kakao-safe plain-text messages (no emoji breakage; clean [태그] format).
+    Automatically splits into <=195-char chunks to obey KakaoTalk's 200-char limit.
+    """
+    today_s = run_date or date.today().isoformat()
+    if not new_items:
+        msg = (
+            f"[공모전 레이더] {today_s}\n"
+            f"오늘 체크 완료! 신규 0건\n"
+            f"(현재 전체 {total_active:,}건 관리 중)\n"
+            f"새 공모전이 올라오면 바로 알려드릴게요."
+        )
+        return [msg[:MAX_TEXT_LEN]]
+
+    # Count AI usable highlights
+    ai_usable = sum(1 for x in new_items if (x.get("ai_policy") or "") in ("required", "allowed"))
+
+    lines: List[str] = []
+    for idx, it in enumerate(new_items, 1):
+        tag = _ai_tag(it.get("ai_policy", ""))
+        title = str(it.get("title") or "").strip()
+        if len(title) > 30:
+            title = title[:29] + ".."
+        dday = _short_dday(it)
+        prize = _short_prize(it)
+        deliv = str(it.get("deliverable_detail") or "").strip()
+        if len(deliv) > 26:
+            deliv = deliv[:25] + ".."
+
+        parts = [f"{idx}. {tag} {title} ({dday})"]
+        sub = []
+        if prize:
+            sub.append(f"상금:{prize}")
+        if deliv:
+            sub.append(f"제작:{deliv}")
+        if sub:
+            parts.append("  " + " / ".join(sub))
+        lines.append("\n".join(parts))
+
+    header = f"[공모전 레이더] {today_s} 신규 {len(new_items)}건"
+    if ai_usable:
+        header += f" (AI가능 {ai_usable}건)"
+
+    messages: List[str] = []
+    cur = header
+    included_count = 0
+
+    for entry in lines:
+        candidate = f"{cur}\n{entry}"
+        if len(candidate) <= MAX_TEXT_LEN:
+            cur = candidate
+            included_count += 1
+        else:
+            if cur.strip():
+                messages.append(cur)
+            if len(messages) >= max_messages:
+                break
+            page_hdr = f"[공모전 레이더 {len(messages) + 1}]"
+            cand2 = f"{page_hdr}\n{entry}"
+            cur = cand2[:MAX_TEXT_LEN]
+            included_count += 1
+
+    if cur.strip() and len(messages) < max_messages:
+        messages.append(cur)
+
+    remaining = len(new_items) - included_count
+    if remaining > 0 and messages:
+        tail = f"\n...외 신규 {remaining}건은 사이트에서 확인"
+        if len(messages[-1]) + len(tail) <= MAX_TEXT_LEN:
+            messages[-1] = messages[-1] + tail
+        else:
+            messages[-1] = messages[-1][: MAX_TEXT_LEN - len(tail)] + tail
+
+    return messages
+
+
+def send_daily_contest_notification(
+    new_items: List[Dict[str, Any]],
+    total_active: int = 0,
+    run_date: Optional[str] = None,
+    url: Optional[str] = None,
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    messages = format_daily_messages(new_items=new_items, total_active=total_active, run_date=run_date)
+    if dry_run:
+        return {"ok": True, "dry_run": True, "sent_count": 0, "messages": messages}
+
+    access_token = refresh_access_token()
+    sent = 0
+    for i, msg in enumerate(messages):
+        btn = "공모전 레이더 보기" if i == len(messages) - 1 else f"전체 보기 ({i + 1}/{len(messages)})"
+        send_kakao_text(text=msg, button_title=btn, url=url, access_token=access_token)
+        sent += 1
+        if i < len(messages) - 1:
+            time.sleep(0.4)
+    return {"ok": True, "dry_run": False, "sent_count": sent, "messages": messages}
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="카카오톡 나에게 보내기 테스트 발송")
+    parser.add_argument("--test", action="store_true", help="테스트 메시지 1통 발송")
+    parser.add_argument("--dry-run", action="store_true", help="발송하지 않고 포맷 미리보기만 출력")
+    args = parser.parse_args()
+
+    if args.dry_run:
+        sample = [
+            {
+                "title": "2026 생성형 AI 숏폼 공모전",
+                "ai_policy": "required",
+                "deadline_date": date.today().isoformat(),
+                "prize_breakdown": [{"rank": "대상", "amount": "500만원"}],
+                "deliverable_detail": "60초 세로 숏폼 영상(MP4)",
+            }
+        ]
+        for idx, m in enumerate(format_daily_messages(sample, total_active=1571), 1):
+            print(f"--- MSG #{idx} ({len(m)}자) ---\n{m}\n")
+    elif args.test:
+        res = send_kakao_text(
+            text=f"[공모전 레이더] {date.today().isoformat()}\n카카오톡 알림 연동 테스트 성공!\n매일 오전 8시 신규 공모전을 알려드릴게요.",
+            button_title="공모전 레이더 보기",
+        )
+        print("테스트 발송 완료:", res)
+    else:
+        parser.print_help()

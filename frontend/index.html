@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>공모전 레이더 — AI 공공 공모전 탐색</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --surface-subtle: #f2f4f7;
+      --surface-hover: #f9fafb;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --ink: #111827;
+      --ink-secondary: #4b5563;
+      --ink-muted: #6b7280;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --urgent-bg: #fef2f2;
+      --urgent-fg: #dc2626;
+      --open-bg: #ecfdf5;
+      --open-fg: #059669;
+      --closed-bg: #f3f4f6;
+      --closed-fg: #6b7280;
+      --prize-bg: #fffbeb;
+      --prize-fg: #b45309;
+      --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-sm: 0 4px 12px rgba(16, 24, 40, 0.05);
+      --shadow-lg: 0 20px 48px rgba(16, 24, 40, 0.14);
+      --nav-bg: rgba(255, 255, 255, 0.84);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c0e14;
+      --surface: #141720;
+      --surface-subtle: #1c202c;
+      --surface-hover: #1a1e29;
+      --border: #252a38;
+      --border-strong: #343b4e;
+      --ink: #f3f4f6;
+      --ink-secondary: #cbd5e1;
+      --ink-muted: #8b95a9;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(59, 130, 246, 0.35);
+      --urgent-bg: rgba(239, 68, 68, 0.14);
+      --urgent-fg: #f87171;
+      --open-bg: rgba(16, 185, 129, 0.14);
+      --open-fg: #34d399;
+      --closed-bg: #1e2330;
+      --closed-fg: #94a3b8;
+      --prize-bg: rgba(245, 158, 11, 0.14);
+      --prize-fg: #fbbf24;
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.55);
+      --nav-bg: rgba(12, 14, 20, 0.82);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Top Navigation */
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .navbar-inner {
+      max-width: 1180px; margin: 0 auto; padding: 0 24px;
+      height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink);
+      font-weight: 800; font-size: 17px; letter-spacing: -0.03em;
+    }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: var(--accent); color: #fff;
+      display: grid; place-items: center;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+    }
+    .nav-segmented {
+      display: inline-flex; padding: 4px; border-radius: 11px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+    }
+    .nav-seg-btn {
+      border: none; background: transparent; color: var(--ink-muted);
+      padding: 6px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.16s ease; font-family: inherit;
+    }
+    .nav-seg-btn.active {
+      background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs);
+    }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink-secondary);
+      display: grid; place-items: center; cursor: pointer; transition: all 0.15s ease;
+    }
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); background: var(--surface-hover); }
+    .btn-primary {
+      height: 36px; padding: 0 14px; border-radius: 10px; border: none;
+      background: var(--accent); color: #fff; font-size: 13px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+      font-family: inherit; transition: all 0.15s ease;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+    }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn-secondary {
+      height: 36px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+      font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+      cursor: pointer; text-decoration: none; font-family: inherit; transition: all 0.15s ease;
+    }
+    .btn-secondary:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+
+    /* Container */
+    .container { max-width: 1180px; margin: 0 auto; padding: 32px 24px 72px; }
+
+    /* Hero Header */
+    .hero {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 16px; margin-bottom: 24px;
+    }
+    .hero-title {
+      font-size: 28px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.25;
+    }
+    .hero-sub {
+      color: var(--ink-muted); font-size: 14px; margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; color: var(--open-fg);
+      background: var(--open-bg); padding: 3px 9px; border-radius: 999px;
+    }
+    .live-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--open-fg);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+    .hero-stats {
+      display: flex; align-items: center; gap: 18px; font-size: 13px; color: var(--ink-muted);
+    }
+    .hero-stats strong { color: var(--ink); font-weight: 700; font-size: 15px; margin-left: 4px; }
+
+    /* Search & Filter Controls */
+    .controls-wrap {
+      display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px;
+    }
+    .search-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 8px 12px;
+      box-shadow: var(--shadow-xs);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .search-bar:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .search-input-wrap {
+      flex: 1; min-width: 220px; display: flex; align-items: center; gap: 10px; padding-left: 6px;
+    }
+    .search-input-wrap svg { color: var(--ink-muted); flex-shrink: 0; }
+    .search-input {
+      width: 100%; border: none; background: transparent; color: var(--ink);
+      font-size: 14.5px; font-family: inherit; outline: none; padding: 6px 0;
+    }
+    .search-input::placeholder { color: var(--ink-muted); }
+    .v-divider { width: 1px; height: 22px; background: var(--border); }
+    .clean-select {
+      border: none; background: transparent; color: var(--ink-secondary);
+      font-size: 13px; font-weight: 600; font-family: inherit;
+      padding: 6px 8px; border-radius: 8px; cursor: pointer; outline: none;
+    }
+    .clean-select:hover { background: var(--surface-subtle); color: var(--ink); }
+    .clean-select option { background: var(--surface); color: var(--ink); }
+
+    /* Toggle Switch */
+    .switch-label {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600; color: var(--ink-secondary);
+      cursor: pointer; padding: 4px 8px; border-radius: 8px; user-select: none;
+    }
+    .switch-label:hover { background: var(--surface-subtle); }
+    .switch {
+      position: relative; width: 34px; height: 20px; display: inline-block;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; background: var(--border-strong); border-radius: 999px;
+      transition: 0.18s ease;
+    }
+    .slider::before {
+      content: ""; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px;
+      background: #fff; border-radius: 50%; transition: 0.18s ease;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.18);
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(14px); }
+
+    /* Category Chips */
+    .chip-row {
+      display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0; height: 34px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink-secondary);
+      font-size: 13px; font-weight: 600; font-family: inherit;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip:hover { border-color: var(--border-strong); color: var(--ink); }
+    .chip.active {
+      background: var(--ink); color: var(--surface); border-color: var(--ink);
+    }
+
+    /* AI Policy Filter Row & Badges */
+    .ai-filter-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .ai-filter-label {
+      font-size: 12px; font-weight: 700; color: var(--ink-muted); margin-right: 4px;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .ai-chip {
+      height: 31px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink-secondary);
+      font-size: 12.5px; font-weight: 600; font-family: inherit;
+      cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .ai-chip:hover { border-color: var(--border-strong); color: var(--ink); }
+    .ai-chip .cnt { font-size: 11px; opacity: 0.72; font-weight: 700; }
+    .ai-chip.active-all { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+    .ai-chip.active-required { background: #6d28d9; color: #fff; border-color: #6d28d9; }
+    .ai-chip.active-allowed { background: #059669; color: #fff; border-color: #059669; }
+    .ai-chip.active-usable { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .ai-chip.active-prohibited { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .ai-chip.active-unspecified { background: #4b5563; color: #fff; border-color: #4b5563; }
+
+    .ai-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot-req { background: #7c3aed; }
+    .dot-allow { background: #10b981; }
+    .dot-prohib { background: #ef4444; }
+    .dot-unspec { background: #9ca3af; }
+
+    .ai-pill {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .ai-pill-required { background: rgba(124, 58, 237, 0.12); color: #7c3aed; }
+    .ai-pill-allowed { background: var(--open-bg); color: var(--open-fg); }
+    .ai-pill-prohibited { background: var(--urgent-bg); color: var(--urgent-fg); }
+    .ai-pill-unspecified { background: var(--surface-subtle); color: var(--ink-muted); }
+    [data-theme="dark"] .ai-pill-required { background: rgba(167, 139, 250, 0.16); color: #c4b5fd; }
+
+    .modal-ai-policy {
+      display: flex; align-items: flex-start; gap: 10px; padding: 12px 15px;
+      border-radius: var(--radius-md); border: 1px solid var(--border);
+      background: var(--surface-subtle); margin: 12px 0; font-size: 13px;
+    }
+    .modal-ai-policy .note { color: var(--ink-secondary); line-height: 1.5; }
+
+    /* Status Banner */
+    #statusBanner {
+      display: none; margin-bottom: 20px; padding: 12px 16px; border-radius: var(--radius-md);
+      background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent);
+      font-size: 13.5px; font-weight: 600; align-items: center; gap: 10px;
+    }
+    #statusBanner.show { display: flex; }
+
+    /* Contest Grid & Cards */
+    .result-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; color: var(--ink-muted); margin-bottom: 14px;
+    }
+    .cards {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(348px, 1fr)); gap: 18px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: 20px 22px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: var(--shadow-xs); cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .source-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; color: var(--ink-muted);
+    }
+    .source-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--accent); opacity: 0.8;
+    }
+    .dday {
+      font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      letter-spacing: -0.01em; white-space: nowrap;
+    }
+    .dday-urgent { background: var(--urgent-bg); color: var(--urgent-fg); }
+    .dday-open { background: var(--open-bg); color: var(--open-fg); }
+    .dday-closed { background: var(--closed-bg); color: var(--closed-fg); }
+
+    .card-title {
+      font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.42;
+      color: var(--ink);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .card-org {
+      font-size: 12.5px; color: var(--ink-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .card-summary {
+      font-size: 13px; color: var(--ink-secondary); line-height: 1.55;
+      padding-left: 11px; border-left: 2px solid var(--accent-border);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .card-desc {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.58;
+      word-break: keep-all;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-specs {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.48;
+    }
+    .spec-row {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+    .spec-key {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 20px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .spec-key-prize { background: var(--prize-bg); color: var(--prize-fg); }
+    .spec-key-elig { background: var(--accent-soft); color: var(--accent); }
+    .spec-key-make { background: var(--open-bg); color: var(--open-fg); }
+    .spec-val {
+      color: var(--ink);
+      font-weight: 500;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .spec-val-clamp {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .spec-val-muted { color: var(--ink-muted); font-weight: 400; }
+    .prize-tier-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+    }
+    .prize-tier-chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: var(--ink-secondary);
+    }
+    .prize-tier-chip strong {
+      color: var(--prize-fg);
+      font-weight: 700;
+    }
+    .prize-tier-more {
+      font-size: 11px;
+      color: var(--ink-muted);
+      align-self: center;
+    }
+    .card-pills {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px;
+    }
+    .cat-pill {
+      font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+      background: var(--surface-subtle); color: var(--ink-secondary);
+    }
+    .prize-pill {
+      font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+      background: var(--prize-bg); color: var(--prize-fg);
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .card-foot {
+      margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-size: 12.5px;
+    }
+    .deadline-text { color: var(--ink-muted); display: inline-flex; align-items: center; gap: 5px; }
+    .card-link-hint {
+      color: var(--accent); font-weight: 600; display: inline-flex; align-items: center; gap: 4px;
+    }
+
+    /* Ops View */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 28px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px 22px; box-shadow: var(--shadow-xs);
+    }
+    .kpi-label { font-size: 12.5px; font-weight: 600; color: var(--ink-muted); }
+    .kpi-val { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; margin-top: 6px; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-xs); margin-bottom: 24px;
+    }
+    .panel-head {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .panel-head h2 { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
+    .panel-head span { font-size: 12px; color: var(--ink-muted); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px 18px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--surface-subtle); color: var(--ink-muted); font-weight: 600; font-size: 12px; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-hover); }
+    .status-ok { color: var(--open-fg); font-weight: 700; }
+    .status-err { color: var(--urgent-fg); font-weight: 600; }
+    td a { color: var(--accent); text-decoration: none; font-weight: 500; }
+    td a:hover { text-decoration: underline; }
+
+    /* Detail Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 740px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; box-shadow: var(--shadow-lg); padding: 28px 30px;
+      animation: modalIn 0.16s ease-out;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+    .modal-title { font-size: 20px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.38; margin-bottom: 10px; }
+    .modal-meta-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+      background: var(--surface-subtle); border-radius: var(--radius-md); padding: 14px 16px; margin: 16px 0;
+    }
+    .meta-item .k { font-size: 11.5px; color: var(--ink-muted); font-weight: 600; }
+    .meta-item .v { font-size: 13.5px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+    .ai-box {
+      border: 1px solid var(--accent-border); background: var(--accent-soft);
+      border-radius: var(--radius-md); padding: 16px 18px; margin: 16px 0;
+    }
+    .ai-box-title {
+      font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 8px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .ai-box ul { padding-left: 18px; font-size: 13.5px; color: var(--ink); }
+    .ai-box li { margin-bottom: 6px; }
+    .ai-box li:last-child { margin-bottom: 0; }
+    .deep-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; border-radius: var(--radius-md);
+      background: var(--surface-subtle); border: 1px solid var(--border); margin: 14px 0;
+    }
+    .deep-toolbar-info { font-size: 12.5px; color: var(--ink-secondary); }
+    .deep-toolbar-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .deep-section {
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 15px 17px; margin: 12px 0; background: var(--surface);
+    }
+    .deep-section h4 {
+      font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 9px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .deep-section p { font-size: 13.5px; color: var(--ink-secondary); line-height: 1.6; }
+    .deep-section ul { padding-left: 18px; font-size: 13px; color: var(--ink-secondary); }
+    .deep-section li { margin-bottom: 5px; }
+    .deep-2col { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .deep-mini-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .deep-mini-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .deep-mini-table tr:last-child td { border-bottom: none; }
+    .deep-mini-table td:first-child { font-weight: 600; color: var(--ink); width: 34%; }
+    .src-chip {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600;
+      padding: 3px 9px; border-radius: 999px; background: var(--open-bg); color: var(--open-fg);
+    }
+    .deep-badge {
+      font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .att-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .att-link {
+      font-size: 12px; padding: 4px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-subtle);
+      color: var(--ink-secondary); text-decoration: none;
+    }
+    .att-link:hover { border-color: var(--accent); color: var(--accent); }
+    .modal-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 22px; }
+    .tag-chip {
+      font-size: 12px; font-weight: 500; color: var(--ink-secondary);
+      background: var(--surface-subtle); padding: 4px 10px; border-radius: 999px;
+    }
+    .modal-actions {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    @media (max-width: 720px) {
+      .deep-2col { grid-template-columns: 1fr; }
+    }
+
+    .empty {
+      text-align: center; padding: 64px 20px; background: var(--surface);
+      border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); color: var(--ink-muted);
+    }
+    .hidden { display: none !important; }
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 720px) {
+      .navbar-inner { padding: 0 14px; }
+      .container { padding: 20px 14px 56px; }
+      .hero-title { font-size: 22px; }
+      .cards { grid-template-columns: 1fr; }
+      .v-divider { display: none; }
+      .modal-meta-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="#" onclick="switchTab('explore'); return false;">
+        <span class="brand-mark">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 3v3"></path>
+          </svg>
+        </span>
+        공모전 레이더
+      </a>
+
+      <div class="nav-segmented" role="tablist">
+        <button class="nav-seg-btn active" id="tabExplore" onclick="switchTab('explore')">공모전 탐색</button>
+        <button class="nav-seg-btn" id="tabOps" onclick="switchTab('ops')">AI 운영 로그</button>
+      </div>
+
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeBtn" title="테마 전환" onclick="toggleTheme()">
+          <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" title="새로고침" onclick="refreshAll()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+        </button>
+        <button id="collectBtn" class="btn-primary" onclick="triggerCollect()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          AI 수집 실행
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div id="statusBanner"></div>
+
+    <!-- EXPLORE VIEW -->
+    <section id="viewExplore">
+      <div class="hero">
+        <div>
+          <h1 class="hero-title">공모전 · 지원사업 통합 탐색</h1>
+          <div class="hero-sub">
+            <span class="live-pill"><span class="live-dot"></span>DeepSeek V4.1 자동 정제</span>
+            <span>공공·IT·AI·디자인·종합 공모전 포털(25개 소스)에서 노이즈를 걸러내고 중복을 병합합니다.</span>
+          </div>
+        </div>
+        <div class="hero-stats" id="heroStats"></div>
+      </div>
+
+      <div class="controls-wrap">
+        <div class="search-bar">
+          <div class="search-input-wrap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="qInput" class="search-input" type="text" placeholder="공모전 제목, 주최기관, 키워드로 검색..." oninput="debouncedLoad()" />
+          </div>
+          <span class="v-divider"></span>
+          <select id="sourceSelect" class="clean-select" onchange="loadContests()">
+            <option value="">전체 출처</option>
+          </select>
+          <span class="v-divider"></span>
+          <select id="sortSelect" class="clean-select" onchange="loadContests()">
+            <option value="deadline">마감 임박순</option>
+            <option value="latest">최신 수집순</option>
+            <option value="prize">상금 높은순</option>
+          </select>
+          <span class="v-divider"></span>
+          <label class="switch-label">
+            <span class="switch">
+              <input type="checkbox" id="openOnly" onchange="loadContests()" />
+              <span class="slider"></span>
+            </span>
+            진행중만
+          </label>
+          <span class="v-divider"></span>
+          <label class="switch-label" title="DeepSeek V4.1이 상세 페이지와 첨부문서를 읽어 심층 요약한 공고만 보기">
+            <span class="switch">
+              <input type="checkbox" id="deepOnly" onchange="loadContests()" />
+              <span class="slider"></span>
+            </span>
+            <span id="deepOnlyLabel">심층요약만</span>
+          </label>
+        </div>
+
+        <div class="ai-filter-row" id="aiPolicyChips"></div>
+        <div class="chip-row" id="categoryChips"></div>
+      </div>
+
+      <div class="result-meta">
+        <span id="resultCount">불러오는 중...</span>
+        <span>카드를 클릭하면 AI 3줄 요약과 상세 정보를 볼 수 있습니다</span>
+      </div>
+
+      <div id="cards" class="cards"></div>
+      <div id="loadMoreWrap" style="text-align:center;margin-top:26px;display:none;">
+        <button id="loadMoreBtn" class="btn-secondary" style="height:42px;padding:0 24px;border-radius:12px;" onclick="loadMoreContests()">더 보기</button>
+      </div>
+    </section>
+
+    <!-- OPS VIEW -->
+    <section id="viewOps" class="hidden">
+      <div class="hero">
+        <div>
+          <h1 class="hero-title">DeepSeek V4.1 운영 현황</h1>
+          <div class="hero-sub">OpenCode Go 워커의 수집·노이즈 필터링·첨부문서 심층분석 실시간 모니터링</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-secondary" onclick="triggerAiPolicyAll()">AI 규정 전체 분석</button>
+          <button class="btn-secondary" onclick="triggerDeepAll()">미분석 공고 전체 문서 심층분석</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>AI 노이즈 제외 판정 목록</h2>
+          <span>공모전이 아닌 일반 공지·대관·수요조사 자동 필터링</span>
+        </div>
+        <div class="table-wrap" id="rejectedTable"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>최근 DeepSeek LLM 호출 로그</h2>
+          <span>opencode-go/deepseek-v4.1-flash</span>
+        </div>
+        <div class="table-wrap" id="llmTable"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>사이트별 수집 실행 기록</h2>
+          <span>해시 기반 증분 비교 (Diff)</span>
+        </div>
+        <div class="table-wrap" id="runsTable"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DETAIL MODAL -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-top">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;" id="modalBadges"></div>
+        <button class="icon-btn" onclick="closeModal()" aria-label="닫기">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <div class="modal-ai-policy" id="modalAiPolicy"></div>
+      <div class="modal-meta-grid" id="modalMeta"></div>
+
+      <div class="deep-toolbar">
+        <div class="deep-toolbar-info" id="deepStatusText">첨부 공고문(PDF·HWP·HWPX)과 포스터를 열어 상세 요강을 추출할 수 있습니다.</div>
+        <div class="deep-toolbar-btns">
+          <button id="deepAnalyzeBtn" class="btn-primary" style="height:32px;font-size:12.5px;" onclick="runDeepAnalyzeModal()">첨부문서 AI 심층 분석</button>
+          <label class="btn-secondary" style="height:32px;font-size:12.5px;cursor:pointer;">
+            파일 직접 올려 분석
+            <input type="file" id="docUploadInput" accept=".pdf,.hwp,.hwpx,.docx,.xlsx,.zip,.jpg,.jpeg,.png,.webp" style="display:none" onchange="uploadDocForModal(this)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="ai-box" id="modalSummary"></div>
+      <div id="modalDeepContent"></div>
+      <div class="modal-tags" id="modalTags"></div>
+      <div class="modal-actions">
+        <span style="font-size:12px;color:var(--ink-muted);" id="modalConfidence"></span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-secondary" onclick="closeModal()">닫기</button>
+          <a class="btn-primary" id="modalApplyUrl" href="#" target="_blank" rel="noopener">
+            공식 공고 보기
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORIES = ["전체", "AI/IT", "창업", "정책/아이디어", "영상/콘텐츠", "디자인", "건축/공간", "문학/예술", "지원사업", "R&D"];
+    let activeCategory = "";
+    let activeAiPolicy = "";
+    let aiPolicyCounts = { required: 0, allowed: 0, prohibited: 0, unspecified: 0 };
+    let currentItems = [];
+    let currentTotal = 0;
+    let currentOffset = 0;
+    const PAGE_SIZE = 60;
+    let activeModalContest = null;
+    let timer = null;
+
+    function initTheme() {
+      const saved = localStorage.getItem("cr_theme") || "light";
+      document.documentElement.setAttribute("data-theme", saved);
+      updateThemeIcon(saved);
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const next = cur === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("cr_theme", next);
+      updateThemeIcon(next);
+    }
+    function updateThemeIcon(theme) {
+      const svg = document.getElementById("themeIcon");
+      svg.innerHTML = theme === "dark"
+        ? `<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>`
+        : `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+    }
+
+    function renderChips() {
+      document.getElementById("categoryChips").innerHTML = CATEGORIES.map(cat => {
+        const val = cat === "전체" ? "" : cat;
+        const active = activeCategory === val ? "active" : "";
+        return `<button class="chip ${active}" onclick="selectCategory('${val}')">${cat}</button>`;
+      }).join("");
+    }
+    function selectCategory(val) {
+      activeCategory = val;
+      renderChips();
+      loadContests();
+    }
+
+    function renderAiPolicyChips() {
+      const c = aiPolicyCounts || {};
+      const req = c.required || 0;
+      const allow = c.allowed || 0;
+      const prohib = c.prohibited || 0;
+      const unspec = c.unspecified || 0;
+      const usable = req + allow;
+      const defs = [
+        { val: "", label: "전체", dot: "", count: req + allow + prohib + unspec, cls: "active-all" },
+        { val: "required", label: "AI 필수", dot: "dot-req", count: req, cls: "active-required" },
+        { val: "allowed", label: "AI 허용", dot: "dot-allow", count: allow, cls: "active-allowed" },
+        { val: "usable", label: "AI 사용 가능 (필수+허용)", dot: "", count: usable, cls: "active-usable" },
+        { val: "prohibited", label: "AI 금지", dot: "dot-prohib", count: prohib, cls: "active-prohibited" },
+        { val: "unspecified", label: "규정 미명시", dot: "dot-unspec", count: unspec, cls: "active-unspecified" },
+      ];
+      document.getElementById("aiPolicyChips").innerHTML =
+        `<span class="ai-filter-label">AI 활용 규정</span>` +
+        defs.map(d => {
+          const act = activeAiPolicy === d.val ? d.cls : "";
+          const dotHtml = d.dot && !act ? `<span class="ai-dot ${d.dot}"></span>` : "";
+          return `<button class="ai-chip ${act}" onclick="selectAiPolicy('${d.val}')">${dotHtml}${d.label}<span class="cnt">${d.count}</span></button>`;
+        }).join("");
+    }
+    function selectAiPolicy(val) {
+      activeAiPolicy = val;
+      renderAiPolicyChips();
+      loadContests();
+    }
+    function aiPolicyBadge(policy, showUnspecified = false) {
+      if (policy === "required") return `<span class="ai-pill ai-pill-required">AI 필수</span>`;
+      if (policy === "allowed") return `<span class="ai-pill ai-pill-allowed">AI 허용</span>`;
+      if (policy === "prohibited") return `<span class="ai-pill ai-pill-prohibited">AI 금지</span>`;
+      if (showUnspecified) return `<span class="ai-pill ai-pill-unspecified">AI 규정 미명시</span>`;
+      return "";
+    }
+
+    function debouncedLoad() {
+      clearTimeout(timer);
+      timer = setTimeout(loadContests, 200);
+    }
+
+    function switchTab(name) {
+      document.getElementById("viewExplore").classList.toggle("hidden", name !== "explore");
+      document.getElementById("viewOps").classList.toggle("hidden", name !== "ops");
+      document.getElementById("tabExplore").classList.toggle("active", name === "explore");
+      document.getElementById("tabOps").classList.toggle("active", name === "ops");
+    }
+
+    function stripAnsi(s) {
+      let out = String(s || "").replace(/\u001b\[[0-9;]*m/g, "");
+      if (out.includes("%")) {
+        try { out = decodeURIComponent(out); } catch (_) {}
+      }
+      return out;
+    }
+    function esc(s) {
+      return stripAnsi(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function ddayPill(it) {
+      if (it.is_rolling) return `<span class="dday dday-open">상시모집</span>`;
+      if (it.dday === null || it.dday === undefined) return `<span class="dday dday-closed">일정확인</span>`;
+      if (it.dday < 0) return `<span class="dday dday-closed">마감</span>`;
+      if (it.dday === 0) return `<span class="dday dday-urgent">오늘 마감</span>`;
+      if (it.dday <= 7) return `<span class="dday dday-urgent">D-${it.dday}</span>`;
+      return `<span class="dday dday-open">D-${it.dday}</span>`;
+    }
+
+    function renderDeepDetail(it) {
+      const box = document.getElementById("modalDeepContent");
+      const statusEl = document.getElementById("deepStatusText");
+      const btn = document.getElementById("deepAnalyzeBtn");
+      const dd = it.deep_detail;
+      const atts = it.attachments || [];
+
+      if (!dd) {
+        statusEl.textContent = "아직 첨부문서 심층 분석 전입니다. 버튼을 누르면 공고문(PDF·HWP·HWPX)과 포스터를 자동 분석합니다.";
+        btn.textContent = "첨부문서 AI 심층 분석";
+        box.innerHTML = atts.length ? `
+          <div class="deep-section">
+            <h4>발견된 첨부파일</h4>
+            <div class="att-list">${atts.map(a => a.url ? `<a class="att-link" href="${esc(a.url)}" target="_blank">${esc(a.name)}</a>` : `<span class="att-link">${esc(a.name)}</span>`).join("")}</div>
+          </div>` : "";
+        return;
+      }
+
+      const srcs = dd.analyzed_sources || [];
+      const modelChip = dd.analyzed_model ? `<span class="src-chip" style="border-color:var(--accent);color:var(--accent);font-weight:600;">${esc(dd.analyzed_model)}</span>` : "";
+      statusEl.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <strong>분석 완료</strong>
+        ${modelChip}
+        ${srcs.map(s => `<span class="src-chip">${esc(s)}</span>`).join("")}
+      </div>`;
+      btn.textContent = "다시 심층 분석";
+
+      let html = "";
+      if (dd.overview) {
+        html += `<div class="deep-section"><h4>공모 · 사업 상세 개요</h4><p>${esc(dd.overview)}</p></div>`;
+      }
+
+      const elig = dd.eligibility || [];
+      const excl = dd.exclusions || [];
+      if (elig.length || excl.length) {
+        html += `<div class="deep-2col">
+          <div class="deep-section" style="margin:0">
+            <h4>지원 자격</h4>
+            ${elig.length ? `<ul>${elig.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>공고문 참조</p>`}
+          </div>
+          <div class="deep-section" style="margin:0">
+            <h4>제외 대상 · 결격 사유</h4>
+            ${excl.length ? `<ul>${excl.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>별도 명시 없음</p>`}
+          </div>
+        </div>`;
+      }
+
+      const sched = dd.schedule || [];
+      if (sched.length) {
+        html += `<div class="deep-section"><h4>세부 추진 일정</h4><table class="deep-mini-table">
+          ${sched.map(s => `<tr><td>${esc(s.stage)}</td><td>${esc(s.date)}</td></tr>`).join("")}
+        </table></div>`;
+      }
+
+      const prizes = dd.prizes || [];
+      if (prizes.length) {
+        html += `<div class="deep-section"><h4>상금 · 지원 규모 세부 내역</h4><table class="deep-mini-table">
+          ${prizes.map(p => `<tr><td>${esc(p.rank)}</td><td><strong>${esc(p.amount)}</strong>${p.note ? ` <span style="color:var(--ink-muted)">(${esc(p.note)})</span>` : ""}</td></tr>`).join("")}
+        </table></div>`;
+      }
+
+      const evals = dd.evaluation_criteria || [];
+      if (evals.length) {
+        html += `<div class="deep-section"><h4>심사 기준 및 배점</h4><table class="deep-mini-table">
+          ${evals.map(ev => `<tr><td>${esc(ev.criterion)}</td><td>${esc(ev.weight)}</td></tr>`).join("")}
+        </table></div>`;
+      }
+
+      const docs = dd.required_documents || [];
+      if (docs.length || dd.how_to_apply) {
+        html += `<div class="deep-section"><h4>제출 서류 및 접수 방법</h4>
+          ${dd.how_to_apply ? `<p style="margin-bottom:8px;"><strong>접수 방법:</strong> ${esc(dd.how_to_apply)}</p>` : ""}
+          ${docs.length ? `<ul>${docs.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
+        </div>`;
+      }
+
+      const tips = dd.tips_and_warnings || [];
+      if (tips.length || dd.contact) {
+        html += `<div class="deep-section"><h4>유의사항 및 문의처</h4>
+          ${tips.length ? `<ul style="margin-bottom:8px;">${tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+          ${dd.contact ? `<p><strong>문의처:</strong> ${esc(dd.contact)}</p>` : ""}
+        </div>`;
+      }
+
+      if (atts.length) {
+        html += `<div class="deep-section"><h4>원본 첨부파일</h4>
+          <div class="att-list">${atts.map(a => a.url ? `<a class="att-link" href="${esc(a.url)}" target="_blank">${esc(a.name)}${a.parsed ? " ✓" : ""}</a>` : `<span class="att-link">${esc(a.name)}${a.parsed ? " ✓" : ""}</span>`).join("")}</div>
+        </div>`;
+      }
+      box.innerHTML = html;
+    }
+
+    function openModal(idx) {
+      const it = currentItems[idx];
+      if (!it) return;
+      activeModalContest = it;
+      renderModalContent(it);
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function renderModalContent(it) {
+      document.getElementById("modalBadges").innerHTML = `
+        <span class="cat-pill">${esc(it.primary_source_name)}</span>
+        ${(it.categories || []).map(c => `<span class="cat-pill">${esc(c)}</span>`).join("")}
+        ${ddayPill(it)}
+      `;
+      document.getElementById("modalTitle").textContent = it.title;
+      document.getElementById("modalAiPolicy").innerHTML = `
+        <div style="flex-shrink:0;margin-top:1px;">${aiPolicyBadge(it.ai_policy, true)}</div>
+        <div class="note">${esc(it.ai_policy_note || "아직 AI 활용 규정이 분석되지 않았거나 공고문에 별도 명시가 없습니다.")}</div>
+      `;
+      document.getElementById("modalMeta").innerHTML = `
+        <div class="meta-item"><div class="k">주최 / 주관</div><div class="v">${esc(it.organizer)}</div></div>
+        <div class="meta-item"><div class="k">마감 일정</div><div class="v">${esc(it.deadline_date || (it.is_rolling ? "상시 모집" : "공고문 확인"))}</div></div>
+        <div class="meta-item"><div class="k">참가 자격</div><div class="v">${esc(it.eligibility_detail || (it.target_audience || []).join(", ") || "제한없음")}</div></div>
+        <div class="meta-item"><div class="k">시상 / 지원 혜택</div><div class="v">${esc(it.prize_summary || "공고문 참조")}</div></div>
+        ${it.deliverable_detail ? `<div class="meta-item" style="grid-column: 1 / -1;"><div class="k">제작 · 제출물 (무엇을 만들어야 하나요?)</div><div class="v">${esc(it.deliverable_detail)}</div></div>` : ""}
+      `;
+      const lines = it.summary_3lines || [];
+      const summaryModel = (it.deep_detail && it.deep_detail.analyzed_model) ? it.deep_detail.analyzed_model : "DeepSeek V4.1";
+      document.getElementById("modalSummary").innerHTML = `
+        <div class="ai-box-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"></path></svg>
+          ${esc(summaryModel)} 핵심 요약
+        </div>
+        <ul>${lines.length ? lines.map(l => `<li>${esc(l)}</li>`).join("") : "<li>공식 공고 페이지에서 상세 요강을 확인하세요.</li>"}</ul>
+      `;
+      renderDeepDetail(it);
+      document.getElementById("modalTags").innerHTML = (it.tags || []).map(t => `<span class="tag-chip">#${esc(t)}</span>`).join("");
+      document.getElementById("modalConfidence").textContent = `AI 분류 신뢰도 ${Math.round((it.confidence_score || 0.8) * 100)}%`;
+      document.getElementById("modalApplyUrl").href = it.apply_url;
+    }
+
+    async function runDeepAnalyzeModal() {
+      if (!activeModalContest) return;
+      const btn = document.getElementById("deepAnalyzeBtn");
+      const statusEl = document.getElementById("deepStatusText");
+      btn.disabled = true;
+      btn.textContent = "문서 열람·분석 중...";
+      statusEl.textContent = "DeepSeek V4.1이 상세 페이지와 첨부파일(PDF·HWP·HWPX)·포스터를 읽고 정리 중입니다 (약 15~30초)...";
+      try {
+        const res = await fetch(`/api/contests/${activeModalContest.id}/deep-analyze`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "분석 실패");
+        activeModalContest = data.contest;
+        const idx = currentItems.findIndex(x => x.id === data.contest.id);
+        if (idx >= 0) currentItems[idx] = data.contest;
+        renderModalContent(data.contest);
+        loadContests();
+        loadStats();
+      } catch (e) {
+        statusEl.textContent = "오류: " + e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function uploadDocForModal(input) {
+      if (!activeModalContest || !input.files || !input.files[0]) return;
+      const file = input.files[0];
+      const statusEl = document.getElementById("deepStatusText");
+      const btn = document.getElementById("deepAnalyzeBtn");
+      btn.disabled = true;
+      statusEl.textContent = `"${file.name}" 파일을 DeepSeek V4.1이 읽고 심층 요강을 정리 중입니다...`;
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const b64 = String(reader.result).split(",")[1];
+          const res = await fetch(`/api/contests/${activeModalContest.id}/upload-doc`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ filename: file.name, content_base64: b64 })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "업로드 분석 실패");
+          activeModalContest = data.contest;
+          const idx = currentItems.findIndex(x => x.id === data.contest.id);
+          if (idx >= 0) currentItems[idx] = data.contest;
+          renderModalContent(data.contest);
+          loadContests();
+          loadStats();
+        } catch (e) {
+          statusEl.textContent = "파일 분석 오류: " + e.message;
+        } finally {
+          btn.disabled = false;
+          input.value = "";
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function triggerAiPolicyAll() {
+      const res = await fetch("/api/analyze-ai-policy", { method: "POST" });
+      const data = await res.json();
+      const banner = document.getElementById("statusBanner");
+      banner.classList.add("show");
+      banner.textContent = data.message || "AI 활용 규정 분석을 시작했습니다.";
+      setTimeout(refreshAll, 4000);
+    }
+
+    async function triggerDeepAll() {
+      const res = await fetch("/api/deep-analyze-all?limit=25", { method: "POST" });
+      const data = await res.json();
+      const banner = document.getElementById("statusBanner");
+      banner.classList.add("show");
+      banner.textContent = data.message || "전체 첨부문서 심층 분석을 시작했습니다.";
+      setTimeout(refreshAll, 4000);
+    }
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+    async function loadStats() {
+      const res = await fetch("/api/stats");
+      const st = await res.json();
+      const raw = st.raw_stats || {};
+      aiPolicyCounts = st.ai_policy_counts || { required: 0, allowed: 0, prohibited: 0, unspecified: 0 };
+      renderAiPolicyChips();
+
+      document.getElementById("heroStats").innerHTML = `
+        <span>선별 공고<strong>${st.total_contests.toLocaleString()}</strong></span>
+        <span>심층 요약<strong>${(st.deep_analyzed_count || 0).toLocaleString()}</strong></span>
+        <span>노이즈 제외<strong>${(raw.rejected || 0).toLocaleString()}</strong></span>
+        <span>연동 출처<strong>${st.by_source.length}곳</strong></span>
+      `;
+      const dl = document.getElementById("deepOnlyLabel");
+      if (dl) dl.textContent = `심층요약만 (${st.deep_analyzed_count || 0})`;
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi"><div class="kpi-label">선별된 공모전</div><div class="kpi-val">${st.total_contests}</div></div>
+        <div class="kpi"><div class="kpi-label">AI 노이즈 제외</div><div class="kpi-val">${raw.rejected || 0}</div></div>
+        <div class="kpi"><div class="kpi-label">대기열 (Pending)</div><div class="kpi-val">${raw.pending || 0}</div></div>
+        <div class="kpi"><div class="kpi-label">오늘 DeepSeek 토큰</div><div class="kpi-val">${(st.today_tokens || 0).toLocaleString()}</div></div>
+      `;
+
+      const sel = document.getElementById("sourceSelect");
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">전체 출처</option>` +
+        st.by_source.map(s => `<option value="${esc(s.source_id)}">${esc(s.source_name)} (${s.count})</option>`).join("");
+      sel.value = prev;
+
+      const banner = document.getElementById("statusBanner");
+      const btn = document.getElementById("collectBtn");
+      if (st.pipeline_state && st.pipeline_state.running) {
+        banner.classList.add("show");
+        banner.innerHTML = `<svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg> DeepSeek V4.1 수집 및 정제 파이프라인이 백그라운드에서 실행 중입니다...`;
+        btn.disabled = true;
+        setTimeout(refreshAll, 5000);
+      } else {
+        banner.classList.remove("show");
+        btn.disabled = false;
+      }
+
+      document.getElementById("rejectedTable").innerHTML = st.rejected_items.length ? `
+        <table><thead><tr><th>출처</th><th>원본 공고명</th><th>DeepSeek 제외 사유</th></tr></thead><tbody>
+          ${st.rejected_items.map(r => `<tr><td style="white-space:nowrap;color:var(--ink-muted)">${esc(r.source_id)}</td><td><a href="${esc(r.detail_url)}" target="_blank">${esc(r.raw_title)}</a></td><td style="color:var(--ink-secondary)">${esc(r.reason)}</td></tr>`).join("")}
+        </tbody></table>` : `<div class="empty" style="border:none">제외된 공고가 아직 없습니다.</div>`;
+
+      document.getElementById("llmTable").innerHTML = st.llm_logs.length ? `
+        <table><thead><tr><th>시각</th><th>모드</th><th>건수</th><th>입력 / 출력 토큰</th><th>소요</th><th>상태</th></tr></thead><tbody>
+          ${st.llm_logs.map(l => `<tr>
+            <td style="white-space:nowrap;color:var(--ink-muted)">${esc((l.created_at || "").replace("T"," ").slice(5,16))}</td>
+            <td><span class="cat-pill">${esc(l.mode)}</span></td>
+            <td>${l.items_count}건</td>
+            <td>${l.input_tokens.toLocaleString()} / ${l.output_tokens.toLocaleString()}</td>
+            <td style="white-space:nowrap">${(l.latency_ms / 1000).toFixed(1)}s</td>
+            <td>${l.success ? `<span class="status-ok">성공</span>` : `<span class="status-err" title="${esc(l.error_msg)}">실패</span>`}</td>
+          </tr>`).join("")}
+        </tbody></table>` : `<div class="empty" style="border:none">LLM 호출 로그가 아직 없습니다.</div>`;
+
+      document.getElementById("runsTable").innerHTML = st.recent_runs.length ? `
+        <table><thead><tr><th>시각</th><th>출처</th><th>수집</th><th>신규/변경</th><th>상태</th></tr></thead><tbody>
+          ${st.recent_runs.map(r => `<tr>
+            <td style="white-space:nowrap;color:var(--ink-muted)">${esc((r.finished_at || "").replace("T"," ").slice(5,16))}</td>
+            <td style="font-weight:600">${esc(r.source_name)}</td>
+            <td>${r.fetched_count}건</td>
+            <td>${r.new_or_changed_count}건</td>
+            <td>${r.status === "ok" ? `<span class="status-ok">정상</span>` : `<span class="status-err">${esc(r.error_msg)}</span>`}</td>
+          </tr>`).join("")}
+        </tbody></table>` : `<div class="empty" style="border:none">수집 실행 기록이 아직 없습니다.</div>`;
+    }
+
+    async function loadContests(append = false) {
+      if (!append) {
+        currentOffset = 0;
+        currentItems = [];
+      }
+      const params = new URLSearchParams({
+        q: document.getElementById("qInput").value,
+        source: document.getElementById("sourceSelect").value,
+        category: activeCategory,
+        ai_policy: activeAiPolicy,
+        sort: document.getElementById("sortSelect").value,
+        only_open: document.getElementById("openOnly").checked,
+        only_deep: document.getElementById("deepOnly").checked,
+        offset: currentOffset,
+        limit: PAGE_SIZE,
+      });
+      const res = await fetch("/api/contests?" + params.toString());
+      const data = await res.json();
+      const newItems = data.items || [];
+      currentTotal = data.total || 0;
+      currentItems = append ? currentItems.concat(newItems) : newItems;
+      currentOffset = currentItems.length;
+
+      document.getElementById("resultCount").textContent = `총 ${currentTotal.toLocaleString()}건 중 ${currentItems.length.toLocaleString()}건 표시`;
+
+      const wrap = document.getElementById("loadMoreWrap");
+      const moreBtn = document.getElementById("loadMoreBtn");
+      if (data.has_more) {
+        wrap.style.display = "block";
+        moreBtn.textContent = `더 보기 (남은 ${(currentTotal - currentItems.length).toLocaleString()}건)`;
+      } else {
+        wrap.style.display = "none";
+      }
+
+      const el = document.getElementById("cards");
+      if (!currentItems.length) {
+        el.innerHTML = `<div class="empty">조건에 맞는 공모전이 없습니다.<br/>검색어를 지우거나 우측 상단의 <strong>AI 수집 실행</strong>을 눌러보세요.</div>`;
+        return;
+      }
+
+      function renderCardPrizeHtml(it) {
+        const tiers = Array.isArray(it.prize_breakdown) ? it.prize_breakdown.filter(p => p && (p.rank || p.amount)) : [];
+        if (tiers.length) {
+          const shown = tiers.slice(0, 4);
+          const chips = shown.map(p => {
+            const rank = String(p.rank || "").trim();
+            const amt = String(p.amount || "").trim();
+            const note = String(p.note || "").trim();
+            const shortNote = (note && note.length <= 12 && !amt.includes(note)) ? ` (${note})` : "";
+            return `<span class="prize-tier-chip">${rank ? `<span>${esc(rank)}</span>` : ""}<strong>${esc(amt || note)}</strong>${shortNote ? `<span>${esc(shortNote)}</span>` : ""}</span>`;
+          }).join("");
+          const extra = tiers.length > 4 ? `<span class="prize-tier-more">+${tiers.length - 4}개 등급</span>` : "";
+          return `<div class="prize-tier-list">${chips}${extra}</div>`;
+        }
+        if (it.prize_summary) {
+          return `<span class="spec-val spec-val-clamp">${esc(it.prize_summary)}</span>`;
+        }
+        return `<span class="spec-val spec-val-muted">상세 공고문 확인</span>`;
+      }
+
+      el.innerHTML = currentItems.map((it, idx) => {
+        const leadSummary = (it.summary_3lines && it.summary_3lines[0]) ? it.summary_3lines[0] : "";
+        const descText = it.card_description || leadSummary || "";
+        const eligText = it.eligibility_detail || (it.target_audience || []).join(", ") || "제한없음";
+        const makeText = it.deliverable_detail || leadSummary || "공식 공고 요강 확인";
+        return `
+        <article class="card" onclick="openModal(${idx})">
+          <div class="card-head">
+            <span class="source-label"><span class="source-dot"></span>${esc(it.primary_source_name)}</span>
+            ${ddayPill(it)}
+          </div>
+          <h3 class="card-title">${esc(it.title)}</h3>
+          <div class="card-org">${esc(it.organizer)}</div>
+          ${descText ? `<p class="card-desc">${esc(descText)}</p>` : ""}
+          <div class="card-specs">
+            <div class="spec-row">
+              <span class="spec-key spec-key-make">제작</span>
+              <div class="spec-val spec-val-clamp">${esc(makeText)}</div>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key spec-key-prize">상금</span>
+              <div class="spec-val">${renderCardPrizeHtml(it)}</div>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key spec-key-elig">자격</span>
+              <div class="spec-val spec-val-clamp">${esc(eligText)}</div>
+            </div>
+          </div>
+          <div class="card-pills">
+            ${aiPolicyBadge(it.ai_policy)}
+            ${it.deep_detail ? `<span class="deep-badge">문서 심층분석됨</span>` : ""}
+            ${(it.categories || []).slice(0, 2).map(c => `<span class="cat-pill">${esc(c)}</span>`).join("")}
+          </div>
+          <div class="card-foot">
+            <span class="deadline-text">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              ${esc(it.deadline_date || (it.is_rolling ? "상시모집" : "일정 확인"))}
+            </span>
+            <span class="card-link-hint">상세 보기 →</span>
+          </div>
+        </article>`;
+      }).join("");
+    }
+    function loadMoreContests() {
+      loadContests(true);
+    }
+
+    async function triggerCollect() {
+      const btn = document.getElementById("collectBtn");
+      btn.disabled = true;
+      const res = await fetch("/api/collect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ max_items: 8, process_with_llm: true })
+      });
+      const data = await res.json();
+      const banner = document.getElementById("statusBanner");
+      banner.classList.add("show");
+      banner.textContent = data.message || "수집 파이프라인을 시작했습니다.";
+      setTimeout(refreshAll, 3000);
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadStats(), loadContests()]);
+    }
+
+    initTheme();
+    renderChips();
+    refreshAll();
+  </script>
+</body>
+</html>

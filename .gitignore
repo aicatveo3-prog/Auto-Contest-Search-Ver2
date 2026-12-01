@@ -1,0 +1,23 @@
+# Secrets & OAuth tokens (NEVER commit)
+.env
+kakao_tokens.json
+state.json
+
+# Runtime DB, temp files & logs
+data/
+*.db
+*.db-wal
+*.db-shm
+*.lock
+*.log
+
+# Python & IDE
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.vscode/
+.idea/
+
+# Note: docs/ is intentionally tracked for GitHub Pages static deployment!

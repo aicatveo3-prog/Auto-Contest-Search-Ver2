@@ -1,0 +1,203 @@
+sources:
+  - id: kstartup
+    name: "K-Startup (창업지원포털)"
+    url: "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do"
+    category_hint: "창업/사업화"
+    enabled: true
+    mode: "web_or_api"
+    max_items: 15
+
+  - id: bizinfo
+    name: "기업마당 (Bizinfo)"
+    url: "https://www.bizinfo.go.kr/sii/siia/selectSIIA200View.do"
+    category_hint: "중소기업/R&D/지원사업"
+    enabled: true
+    mode: "web_or_api"
+    max_items: 15
+
+  - id: sotong
+    name: "소통24 / 모두의 광장"
+    url: "https://modu.go.kr/front/epilogue/epilogueNewListPage.do?pagetype=bbs&menu_id=527"
+    category_hint: "정책/아이디어"
+    enabled: true
+    mode: "web_csrf"
+    max_items: 15
+
+  - id: culture
+    name: "문화포털"
+    url: "https://www.culture.go.kr/portal/cltBnf/cltSupDash/list.do?menuNo=200066"
+    category_hint: "문화/예술/콘텐츠"
+    enabled: true
+    mode: "web"
+    max_items: 15
+
+  - id: kocca
+    name: "한국콘텐츠진흥원 (KOCCA)"
+    url: "https://www.kocca.kr/kocca/pims/list.do?menuNo=204104"
+    category_hint: "콘텐츠/게임/영상/스토리"
+    enabled: true
+    mode: "web"
+    max_items: 15
+
+  - id: seoul_mediahub
+    name: "서울시 내 손안에 서울"
+    url: "https://mediahub.seoul.go.kr/competition/competitionList.do"
+    category_hint: "지자체/영상/디자인/아이디어"
+    enabled: true
+    mode: "web"
+    max_items: 15
+
+  - id: seoul_project
+    name: "서울시 PROJECT SEOUL"
+    url: "https://project.seoul.go.kr/view/viewListCptt.do"
+    category_hint: "건축/도시/공간설계"
+    enabled: true
+    mode: "web"
+    max_items: 15
+
+  - id: datagokr
+    name: "공공데이터포털"
+    url: "https://www.data.go.kr/bbs/ntc/selectNoticeListView.do"
+    category_hint: "공공데이터/AI/개발"
+    enabled: true
+    mode: "web"
+    max_items: 15
+
+  # B. IT·AI·데이터·해커톤 전문
+  - id: kaggle
+    name: "캐글 (Kaggle)"
+    url: "https://www.kaggle.com/competitions"
+    category_hint: "AI/IT"
+    enabled: true
+    mode: "api"
+    max_items: 10
+
+  - id: devpost
+    name: "데브포스트 (Devpost)"
+    url: "https://devpost.com/hackathons"
+    category_hint: "AI/IT"
+    enabled: true
+    mode: "api"
+    max_items: 10
+
+  - id: dacon
+    name: "데이콘 (DACON) / DAKER"
+    url: "https://dacon.io/competitions"
+    category_hint: "AI/IT"
+    enabled: true
+    mode: "api_and_sitemap"
+    max_items: 10
+
+  - id: eventus
+    name: "이벤터스 (Event-us)"
+    url: "https://event-us.kr"
+    category_hint: "AI/IT"
+    enabled: true
+    mode: "web"
+    max_items: 10
+
+  - id: onoffmix
+    name: "온오프믹스 (OnOffMix)"
+    url: "https://onoffmix.com/event/main/?c=105"
+    category_hint: "AI/IT"
+    enabled: true
+    mode: "web"
+    max_items: 10
+
+  - id: hola
+    name: "홀라 (Hola!)"
+    url: "https://holaworld.io/event"
+    category_hint: "AI/IT"
+    enabled: true
+    mode: "api"
+    max_items: 10
+
+  # C. 디자인·영상·예술·크리에이티브 전문
+  - id: loud
+    name: "라우드소싱 (Loudsourcing)"
+    url: "https://www.loud.kr/contest/list"
+    category_hint: "디자인"
+    enabled: true
+    mode: "playwright"
+    max_items: 10
+
+  - id: jungle
+    name: "디자인정글 (Design Jungle)"
+    url: "https://www.jungle.co.kr/contest"
+    category_hint: "디자인"
+    enabled: true
+    mode: "web"
+    max_items: 10
+
+  - id: scas
+    name: "서울문화예술지원시스템 (SCAS)"
+    url: "https://www.scas.kr/biz/list"
+    category_hint: "문학/예술"
+    enabled: true
+    mode: "web"
+    max_items: 10
+
+  # D. 국내 종합 공모전 포털
+  - id: wevity
+    name: "위비티 (Wevity)"
+    url: "https://www.wevity.com/?c=find&s=1&gub=1"
+    category_hint: "종합"
+    enabled: true
+    mode: "web"
+    max_items: 10
+
+  - id: linkareer
+    name: "링커리어 (Linkareer)"
+    url: "https://linkareer.com/list/contest"
+    category_hint: "종합"
+    enabled: true
+    mode: "web"
+    max_items: 10
+
+  - id: thinkcontest
+    name: "씽굿 (Thinkcontest)"
+    url: "https://www.thinkcontest.com/thinkgood/user/contest/index.do"
+    category_hint: "종합"
+    enabled: true
+    mode: "web"
+    max_items: 10
+
+  - id: contestkorea
+    name: "콘테스트코리아 (ContestKorea)"
+    url: "https://www.contestkorea.com/sub/list.php?int_gbn=1"
+    category_hint: "종합"
+    enabled: true
+    mode: "web"
+    max_items: 10
+
+  - id: thinkyou
+    name: "씽유 (Thinkyou)"
+    url: "https://thinkyou.co.kr/contest/"
+    category_hint: "종합"
+    enabled: true
+    mode: "web"
+    max_items: 10
+
+  - id: campuspick
+    name: "캠퍼스픽 (CampusPick)"
+    url: "https://www.campuspick.com/contest"
+    category_hint: "종합"
+    enabled: true
+    mode: "web"
+    max_items: 10
+
+  - id: spectory
+    name: "스펙토리 (Spectory)"
+    url: "https://www.spectory.net/contest/lists?filter=contest"
+    category_hint: "종합"
+    enabled: true
+    mode: "playwright"
+    max_items: 10
+
+  - id: detizen
+    name: "대티즌 (Detizen)"
+    url: "https://www.detizen.com/"
+    category_hint: "종합"
+    enabled: true
+    mode: "playwright"
+    max_items: 10
