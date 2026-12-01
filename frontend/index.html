@@ -282,6 +282,37 @@
     }
     .modal-ai-policy .note { color: var(--ink-secondary); line-height: 1.5; }
 
+    /* Minimum Remaining Days Slider Bar */
+    .days-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+      padding: 10px 15px; border-radius: var(--radius-md);
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    .days-bar-head {
+      display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .days-bar-label { font-size: 12.5px; font-weight: 700; color: var(--ink-secondary); }
+    .days-val-pill {
+      display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+      background: var(--accent-soft); border: 1px solid var(--accent-border);
+      color: var(--accent); font-size: 12px; font-weight: 800; min-width: 92px; justify-content: center;
+    }
+    .days-slider-wrap {
+      flex: 1 1 180px; display: flex; align-items: center; gap: 8px;
+    }
+    .days-slider-wrap span { font-size: 11px; color: var(--ink-muted); font-weight: 600; white-space: nowrap; }
+    .days-range {
+      width: 100%; height: 6px; accent-color: var(--accent); cursor: pointer;
+    }
+    .days-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+    .days-preset {
+      height: 26px; padding: 0 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-subtle);
+      color: var(--ink-secondary); font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .days-preset:hover { border-color: var(--border-strong); color: var(--ink); }
+    .days-preset.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
     /* Status Banner */
     #statusBanner {
       display: none; margin-bottom: 20px; padding: 12px 16px; border-radius: var(--radius-md);
@@ -692,7 +723,8 @@
           </select>
           <span class="v-divider"></span>
           <select id="sortSelect" class="clean-select" onchange="loadContests()">
-            <option value="deadline">마감 임박순</option>
+            <option value="deadline">마감 임박순 (여유일 이후)</option>
+            <option value="deadline_desc">마감 여유순 (기간 긴 순)</option>
             <option value="latest">최신 수집순</option>
             <option value="prize">상금 높은순</option>
           </select>
@@ -712,6 +744,19 @@
             </span>
             <span id="deepOnlyLabel">심층요약만</span>
           </label>
+        </div>
+
+        <div class="days-bar">
+          <div class="days-bar-head">
+            <span class="days-bar-label">참여 준비 여유</span>
+            <span class="days-val-pill" id="minDaysBadge">D-10 이상</span>
+          </div>
+          <div class="days-slider-wrap">
+            <span>0일</span>
+            <input type="range" id="minDaysSlider" class="days-range" min="0" max="60" step="1" value="10" oninput="onMinDaysInput(this.value)" />
+            <span>60일</span>
+          </div>
+          <div class="days-presets" id="minDaysPresets"></div>
         </div>
 
         <div class="ai-filter-row" id="aiPolicyChips"></div>
@@ -900,6 +945,39 @@
     function debouncedLoad() {
       clearTimeout(timer);
       timer = setTimeout(loadContests, 200);
+    }
+
+    const DAY_PRESETS = [
+      { v: 0, l: "전체" },
+      { v: 3, l: "3일+" },
+      { v: 7, l: "7일+" },
+      { v: 10, l: "10일+" },
+      { v: 14, l: "14일+" },
+      { v: 30, l: "30일+" },
+    ];
+    let minDaysVal = 10;
+    function renderMinDaysPresets() {
+      const box = document.getElementById("minDaysPresets");
+      if (!box) return;
+      box.innerHTML = DAY_PRESETS.map(p =>
+        `<button type="button" class="days-preset ${minDaysVal === p.v ? "active" : ""}" onclick="setMinDays(${p.v})">${p.l}</button>`
+      ).join("");
+    }
+    function updateMinDaysUi(v) {
+      minDaysVal = Math.max(0, Math.min(60, Number(v) || 0));
+      const slider = document.getElementById("minDaysSlider");
+      if (slider && Number(slider.value) !== minDaysVal) slider.value = minDaysVal;
+      const badge = document.getElementById("minDaysBadge");
+      if (badge) badge.textContent = minDaysVal === 0 ? "제한 없음" : `D-${minDaysVal} 이상`;
+      renderMinDaysPresets();
+    }
+    function onMinDaysInput(v) {
+      updateMinDaysUi(v);
+      debouncedLoad();
+    }
+    function setMinDays(v) {
+      updateMinDaysUi(v);
+      loadContests();
     }
 
     function switchTab(name) {
@@ -1267,6 +1345,7 @@
         sort: document.getElementById("sortSelect").value,
         only_open: document.getElementById("openOnly").checked,
         only_deep: document.getElementById("deepOnly").checked,
+        min_days: minDaysVal,
         offset: currentOffset,
         limit: PAGE_SIZE,
       });
@@ -1381,6 +1460,7 @@
     }
 
     initTheme();
+    updateMinDaysUi(10);
     renderChips();
     refreshAll();
   </script>

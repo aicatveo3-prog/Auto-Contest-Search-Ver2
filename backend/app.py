@@ -124,7 +124,8 @@ def list_contests(
     ai_policy: str = Query(default="", description="required | allowed | usable | prohibited | unspecified"),
     only_open: bool = Query(default=False, description="마감되지 않은 공고만"),
     only_deep: bool = Query(default=False, description="심층 요약 완료된 공고만"),
-    sort: str = Query(default="deadline", description="deadline | latest | prize"),
+    min_days: int = Query(default=0, ge=0, le=365, description="최소 남은 일수 (D-N 이상, 0=제한없음)"),
+    sort: str = Query(default="deadline", description="deadline | deadline_desc | latest | prize"),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=60, ge=1, le=1000),
 ):
@@ -158,6 +159,11 @@ def list_contests(
             items = [it for it in items if it["ai_policy"] == ap]
     if only_open:
         items = [it for it in items if it["is_rolling"] or it["dday"] is None or it["dday"] >= 0]
+    if min_days > 0:
+        items = [
+            it for it in items
+            if it["is_rolling"] or (it["dday"] is not None and it["dday"] >= min_days)
+        ]
     if only_deep:
         items = [it for it in items if it["deep_detail"] is not None]
 
@@ -169,6 +175,14 @@ def list_contests(
                 return (2, -it["dday"])
             return (0, it["dday"])
         items.sort(key=_dl_key)
+    elif sort == "deadline_desc":
+        def _dl_desc_key(it):
+            if it["dday"] is None:
+                return (1, 0)
+            if it["dday"] < 0:
+                return (2, -it["dday"])
+            return (0, -it["dday"])
+        items.sort(key=_dl_desc_key)
     elif sort == "prize":
         items.sort(key=lambda it: it["prize_total_krw"] or -1, reverse=True)
     else:

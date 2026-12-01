@@ -107,6 +107,28 @@
     }
     .toggle-pill input { accent-color: var(--accent); width: 15px; height: 15px; }
 
+    .days-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 10px 14px; margin-bottom: 12px;
+    }
+    .days-head { display: inline-flex; align-items: center; gap: 8px; }
+    .days-label { font-size: 12.5px; font-weight: 700; color: var(--ink-secondary); }
+    .days-badge {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 86px;
+      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent);
+    }
+    .days-slider-wrap { flex: 1 1 170px; display: flex; align-items: center; gap: 8px; }
+    .days-slider-wrap span { font-size: 11px; color: var(--ink-muted); font-weight: 600; white-space: nowrap; }
+    .days-range { width: 100%; height: 6px; accent-color: var(--accent); cursor: pointer; }
+    .days-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+    .days-preset {
+      height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-subtle); color: var(--ink-secondary); font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .days-preset.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
     .chip-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-bottom: 12px; }
     .chip-label { font-size: 12px; font-weight: 700; color: var(--ink-muted); margin-right: 4px; }
     .chip {
@@ -233,12 +255,26 @@
       <input type="text" id="qInput" placeholder="제목, 주최기관, 제작물, 자격, 키워드 검색..." oninput="renderList(false)" />
       <select id="sourceSel" onchange="renderList(false)"><option value="">전체 출처</option></select>
       <select id="sortSel" onchange="renderList(false)">
-        <option value="deadline">마감 임박순</option>
+        <option value="deadline">마감 임박순 (여유일 이후)</option>
+        <option value="deadline_desc">마감 여유순 (기간 긴 순)</option>
         <option value="new">오늘 신규 우선</option>
         <option value="prize">상금 높은순</option>
       </select>
       <label class="toggle-pill"><input type="checkbox" id="openOnly" checked onchange="renderList(false)" />진행중만</label>
       <label class="toggle-pill"><input type="checkbox" id="newOnly" onchange="renderList(false)" /><span id="newOnlyLbl">오늘 신규만</span></label>
+    </div>
+
+    <div class="days-bar">
+      <div class="days-head">
+        <span class="days-label">참여 준비 여유</span>
+        <span class="days-badge" id="minDaysBadge">D-10 이상</span>
+      </div>
+      <div class="days-slider-wrap">
+        <span>0일</span>
+        <input type="range" id="minDaysSlider" class="days-range" min="0" max="60" step="1" value="10" oninput="setMinDays(this.value)" />
+        <span>60일</span>
+      </div>
+      <div class="days-presets" id="minDaysPresets"></div>
     </div>
 
     <div class="chip-row" id="aiChips"></div>
@@ -257,9 +293,25 @@
 
   <script>
     const CATS = ["전체", "AI/IT", "창업", "정책/아이디어", "영상/콘텐츠", "디자인", "건축/공간", "문학/예술", "지원사업", "R&D"];
+    const DAY_PRESETS = [{v:0,l:"전체"},{v:3,l:"3일+"},{v:7,l:"7일+"},{v:10,l:"10일+"},{v:14,l:"14일+"},{v:30,l:"30일+"}];
     let ALL = [], FILTERED = [], SHOWN = 0;
     const PAGE = 60;
-    let activeCat = "", activeAi = "";
+    let activeCat = "", activeAi = "", minDaysVal = 10;
+
+    function setMinDays(v) {
+      minDaysVal = Math.max(0, Math.min(60, Number(v) || 0));
+      const sl = document.getElementById("minDaysSlider");
+      if (sl && Number(sl.value) !== minDaysVal) sl.value = minDaysVal;
+      const bg = document.getElementById("minDaysBadge");
+      if (bg) bg.textContent = minDaysVal === 0 ? "제한 없음" : `D-${minDaysVal} 이상`;
+      const box = document.getElementById("minDaysPresets");
+      if (box) {
+        box.innerHTML = DAY_PRESETS.map(p =>
+          `<button type="button" class="days-preset ${minDaysVal === p.v ? "active" : ""}" onclick="setMinDays(${p.v})">${p.l}</button>`
+        ).join("");
+      }
+      if (ALL.length) renderList(false);
+    }
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
@@ -323,6 +375,7 @@
       if (!append) {
         FILTERED = ALL.filter(it => {
           if (openOnly && !(it.is_rolling || it.dday === null || it.dday >= 0)) return false;
+          if (minDaysVal > 0 && !(it.is_rolling || (it.dday !== null && it.dday !== undefined && it.dday >= minDaysVal))) return false;
           if (newOnly && !it.is_new_today) return false;
           if (src && it.primary_source_id !== src) return false;
           if (activeCat && !(it.categories || []).includes(activeCat)) return false;
@@ -338,8 +391,13 @@
         FILTERED.sort((a, b) => {
           if (sort === "new" && a.is_new_today !== b.is_new_today) return a.is_new_today ? -1 : 1;
           if (sort === "prize") return (b.prize_total_krw || -1) - (a.prize_total_krw || -1);
-          const ka = a.dday === null ? [1, 9999] : a.dday < 0 ? [2, -a.dday] : [0, a.dday];
-          const kb = b.dday === null ? [1, 9999] : b.dday < 0 ? [2, -b.dday] : [0, b.dday];
+          if (sort === "deadline_desc") {
+            const ka = a.dday === null || a.dday === undefined ? [1, 0] : a.dday < 0 ? [2, -a.dday] : [0, -a.dday];
+            const kb = b.dday === null || b.dday === undefined ? [1, 0] : b.dday < 0 ? [2, -b.dday] : [0, -b.dday];
+            return ka[0] !== kb[0] ? ka[0] - kb[0] : ka[1] - kb[1];
+          }
+          const ka = a.dday === null || a.dday === undefined ? [1, 9999] : a.dday < 0 ? [2, -a.dday] : [0, a.dday];
+          const kb = b.dday === null || b.dday === undefined ? [1, 9999] : b.dday < 0 ? [2, -b.dday] : [0, b.dday];
           return ka[0] !== kb[0] ? ka[0] - kb[0] : ka[1] - kb[1];
         });
         SHOWN = 0;
@@ -485,7 +543,7 @@
       sel.innerHTML = `<option value="">전체 출처</option>` +
         (st.by_source || []).map(s => `<option value="${esc(s.source_id)}">${esc(s.source_name)} (${s.count})</option>`).join("");
       renderChips(st);
-      renderList(false);
+      setMinDays(10);
     });
   </script>
 </body>
