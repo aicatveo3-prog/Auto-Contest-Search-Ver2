@@ -27,8 +27,8 @@ $Action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument "`"$VbsPath`"
 
 # 트리거 1: 매일 오전 지정 시각(기본 08:00)
 $TriggerDaily = New-ScheduledTaskTrigger -Daily -At $RunTime
-# 트리거 2: Windows 로그인 시 (오전 8시에 PC가 꺼져 있었어도 로그인하면 자동 실행; state.json이 하루 1회만 가드)
-$TriggerLogon = New-ScheduledTaskTrigger -AtLogOn
+# 트리거 2: 현재 사용자 Windows 로그인 시 (오전 8시에 PC가 꺼져 있었어도 로그인하면 자동 실행; state.json이 하루 1회만 가드)
+$TriggerLogon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 
 $Settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
