@@ -138,18 +138,24 @@
     /* Container */
     .container { max-width: 1180px; margin: 0 auto; padding: 32px 24px 72px; }
 
-    /* Top Slim Clickable Sources Bar + 4-Group Directory Drawer */
+    /* Top Slim Clickable Sources Bar + 4-Group Directory Drawer (시안 C — Bold Bookends) */
     .source-bar-wrap {
-      background: var(--surface); border-bottom: 1px solid var(--border);
+      background: var(--surface); border-bottom: 1.5px solid var(--border-strong);
     }
     .source-bar-inner {
-      max-width: 1180px; margin: 0 auto; padding: 8px 24px;
+      max-width: 1180px; margin: 0 auto; padding: 9px 24px;
       display: flex; align-items: center; gap: 10px;
     }
     .source-bar-title {
-      font-size: 11.5px; font-weight: 800; color: var(--accent);
-      background: var(--accent-soft); border: 1px solid var(--accent-border);
-      padding: 3px 9px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 800; color: #ffffff;
+      background: #0f172a; padding: 5px 11px; border-radius: 8px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    [data-theme="dark"] .source-bar-title { background: #1e293b; border: 1px solid var(--border-strong); }
+    .source-live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.32);
     }
     .source-strip {
       flex: 1; display: flex; align-items: center; gap: 6px;
@@ -157,21 +163,25 @@
     }
     .source-strip::-webkit-scrollbar { display: none; }
     .src-link-pill {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface-subtle); color: var(--ink-secondary);
-      font-size: 11.5px; font-weight: 600; text-decoration: none; white-space: nowrap; flex-shrink: 0;
-      transition: all 0.15s ease;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 7px; border: 1px solid var(--border-strong);
+      background: var(--bg); color: var(--ink);
+      font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; flex-shrink: 0;
+      transition: all 0.14s ease;
     }
-    .src-link-pill:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-    .src-link-pill .cnt { font-size: 10.5px; color: var(--ink-muted); font-weight: 700; }
-    .src-link-pill:hover .cnt { color: var(--accent); }
+    .src-link-pill:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+    .src-link-pill .cnt {
+      font-size: 10.5px; color: var(--ink-secondary); font-weight: 800;
+      background: var(--surface-subtle); padding: 1px 5px; border-radius: 4px;
+    }
+    .src-link-pill:hover .cnt { background: rgba(37, 99, 235, 0.14); color: var(--accent); }
+    .src-link-pill .arr { color: var(--accent); font-weight: 800; }
     .src-expand-btn {
-      height: 27px; padding: 0 10px; border-radius: 999px;
-      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
-      font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      height: 29px; padding: 0 12px; border-radius: 8px;
+      border: none; background: var(--accent); color: #ffffff;
+      font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;
     }
-    .src-expand-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .src-expand-btn:hover { opacity: 0.9; }
     .source-drawer { display: none; border-top: 1px solid var(--border); background: var(--bg); }
     .source-drawer.open { display: block; }
     .source-drawer-inner {
@@ -340,32 +350,68 @@
     }
     .modal-ai-policy .note { color: var(--ink-secondary); line-height: 1.5; }
 
-    /* Compact Inline Minimum Remaining Days Slider (Right of AI Policy Chips) */
-    .filter-split-row {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+    /* 2-Column Dashboard Filter Board (시안 C — Linear Style) */
+    .filter-board {
+      display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: stretch;
     }
-    .days-inline {
-      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px 9px;
-      padding: 5px 11px; border-radius: 999px;
-      background: var(--surface); border: 1px solid var(--border);
+    @media (max-width: 820px) { .filter-board { grid-template-columns: 1fr; } }
+    .filter-left-card {
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 13px;
+      padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; justify-content: center;
     }
-    .days-bar-label { font-size: 12px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+    .ai-seg-group {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px;
+      background: var(--surface-subtle); padding: 4px; border-radius: 10px; width: fit-content;
+    }
+    .ai-seg-btn {
+      height: 29px; padding: 0 11px; border-radius: 7px; border: none; font-family: inherit;
+      background: transparent; font-size: 12px; font-weight: 700; cursor: pointer;
+      color: var(--ink-secondary); transition: all 0.14s ease;
+    }
+    .ai-seg-btn:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+    .ai-seg-btn.t-usable { color: var(--accent); }
+    .ai-seg-btn.t-req { color: #7c3aed; }
+    .ai-seg-btn.t-allow { color: #059669; }
+    .ai-seg-btn.t-prohib { color: #dc2626; }
+    [data-theme="dark"] .ai-seg-btn.t-req { color: #c4b5fd; }
+    [data-theme="dark"] .ai-seg-btn.t-allow { color: #34d399; }
+    [data-theme="dark"] .ai-seg-btn.t-prohib { color: #f87171; }
+    .ai-seg-btn.active {
+      background: var(--surface); color: var(--ink); font-weight: 800;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+    .ai-seg-btn.active-usable { background: var(--accent); color: #fff; font-weight: 800; }
+    .ai-seg-btn.active-req { background: #6d28d9; color: #fff; font-weight: 800; }
+    .ai-seg-btn.active-allow { background: #059669; color: #fff; font-weight: 800; }
+    .ai-seg-btn.active-prohib { background: #dc2626; color: #fff; font-weight: 800; }
+    .ai-seg-btn.active-unspec { background: #4b5563; color: #fff; font-weight: 800; }
+    .cat-btn {
+      height: 28px; padding: 0 10px; border-radius: 7px; font-family: inherit;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--ink-secondary); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .cat-btn:hover { border-color: var(--ink); color: var(--ink); }
+    .cat-btn.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+    .days-control-card {
+      background: linear-gradient(155deg, var(--accent-soft) 0%, var(--surface) 100%);
+      border: 1.5px solid var(--accent-border); border-radius: 13px;
+      padding: 11px 15px; display: flex; flex-direction: column; justify-content: center; gap: 7px;
+      min-width: 224px;
+    }
+    .days-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .days-bar-label { font-size: 12px; font-weight: 800; color: var(--accent); white-space: nowrap; }
     .days-val-pill {
       display: inline-flex; align-items: center; justify-content: center;
-      padding: 2px 9px; border-radius: 999px; min-width: 64px;
-      background: var(--accent-soft); border: 1px solid var(--accent-border);
-      color: var(--accent); font-size: 11.5px; font-weight: 800; white-space: nowrap;
+      padding: 2px 9px; border-radius: 999px; min-width: 58px;
+      background: var(--accent); color: #ffffff; font-size: 12px; font-weight: 900; white-space: nowrap;
     }
-    .days-range {
-      width: 108px; height: 5px; accent-color: var(--accent); cursor: pointer;
-    }
-    .days-presets { display: inline-flex; align-items: center; gap: 4px; }
+    .days-range { width: 100%; height: 6px; accent-color: var(--accent); cursor: pointer; }
+    .days-presets { display: flex; gap: 5px; }
     .days-preset {
-      height: 23px; padding: 0 7px; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--surface-subtle);
-      color: var(--ink-secondary); font-size: 11px; font-weight: 600; cursor: pointer;
+      flex: 1; height: 24px; padding: 0 6px; border-radius: 6px;
+      border: 1px solid var(--accent-border); background: var(--surface);
+      color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer;
     }
-    .days-preset:hover { border-color: var(--border-strong); color: var(--ink); }
     .days-preset.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
     /* Status Banner */
@@ -781,9 +827,9 @@
 
   <section class="source-bar-wrap" aria-label="수집 출처 사이트 목록">
     <div class="source-bar-inner">
-      <span class="source-bar-title" id="sourceBarTitle">수집 출처</span>
+      <span class="source-bar-title" id="sourceBarTitle"><span class="source-live-dot"></span>LIVE 25곳</span>
       <div class="source-strip" id="sourceStrip"></div>
-      <button type="button" class="src-expand-btn" id="sourceExpandBtn" onclick="toggleSourceDrawer()">전체 펼치기 ▾</button>
+      <button type="button" class="src-expand-btn" id="sourceExpandBtn" onclick="toggleSourceDrawer()">전체 목록 ▾</button>
     </div>
     <div class="source-drawer" id="sourceDrawer">
       <div class="source-drawer-inner" id="sourceDrawerGrid"></div>
@@ -845,16 +891,20 @@
           </label>
         </div>
 
-        <div class="filter-split-row">
-          <div class="ai-filter-row" id="aiPolicyChips"></div>
-          <div class="days-inline" title="마감까지 최소 남은 일수 (0~60일 직접 조절)">
-            <span class="days-bar-label">준비 여유</span>
-            <span class="days-val-pill" id="minDaysBadge">D-10+</span>
+        <div class="filter-board">
+          <div class="filter-left-card">
+            <div class="ai-seg-group" id="aiPolicyChips"></div>
+            <div class="chip-row" id="categoryChips"></div>
+          </div>
+          <div class="days-control-card" title="마감까지 최소 남은 일수 (0~60일 직접 조절)">
+            <div class="days-card-head">
+              <span class="days-bar-label">참여 준비 여유</span>
+              <span class="days-val-pill" id="minDaysBadge">D-10+</span>
+            </div>
             <input type="range" id="minDaysSlider" class="days-range" min="0" max="60" step="1" value="10" oninput="onMinDaysInput(this.value)" />
             <div class="days-presets" id="minDaysPresets"></div>
           </div>
         </div>
-        <div class="chip-row" id="categoryChips"></div>
       </div>
 
       <div class="result-meta">
@@ -991,7 +1041,7 @@
       document.getElementById("categoryChips").innerHTML = CATEGORIES.map(cat => {
         const val = cat === "전체" ? "" : cat;
         const active = activeCategory === val ? "active" : "";
-        return `<button class="chip ${active}" onclick="selectCategory('${val}')">${cat}</button>`;
+        return `<button class="cat-btn ${active}" onclick="selectCategory('${val}')">${cat}</button>`;
       }).join("");
     }
     function selectCategory(val) {
@@ -1008,19 +1058,17 @@
       const unspec = c.unspecified || 0;
       const usable = req + allow;
       const defs = [
-        { val: "", label: "전체", dot: "", count: req + allow + prohib + unspec, cls: "active-all" },
-        { val: "required", label: "AI 필수", dot: "dot-req", count: req, cls: "active-required" },
-        { val: "allowed", label: "AI 허용", dot: "dot-allow", count: allow, cls: "active-allowed" },
-        { val: "usable", label: "AI 사용 가능 (필수+허용)", dot: "", count: usable, cls: "active-usable" },
-        { val: "prohibited", label: "AI 금지", dot: "dot-prohib", count: prohib, cls: "active-prohibited" },
-        { val: "unspecified", label: "규정 미명시", dot: "dot-unspec", count: unspec, cls: "active-unspecified" },
+        { val: "", label: `AI 전체 ${req + allow + prohib + unspec}`, t: "", cls: "active" },
+        { val: "usable", label: `사용가능 ${usable}`, t: "t-usable", cls: "active-usable" },
+        { val: "required", label: `필수 ${req}`, t: "t-req", cls: "active-req" },
+        { val: "allowed", label: `허용 ${allow}`, t: "t-allow", cls: "active-allow" },
+        { val: "prohibited", label: `금지 ${prohib}`, t: "t-prohib", cls: "active-prohib" },
+        { val: "unspecified", label: `미명시 ${unspec}`, t: "", cls: "active-unspec" },
       ];
       document.getElementById("aiPolicyChips").innerHTML =
-        `<span class="ai-filter-label">AI 활용 규정</span>` +
         defs.map(d => {
-          const act = activeAiPolicy === d.val ? d.cls : "";
-          const dotHtml = d.dot && !act ? `<span class="ai-dot ${d.dot}"></span>` : "";
-          return `<button class="ai-chip ${act}" onclick="selectAiPolicy('${d.val}')">${dotHtml}${d.label}<span class="cnt">${d.count}</span></button>`;
+          const cls = activeAiPolicy === d.val ? d.cls : d.t;
+          return `<button type="button" class="ai-seg-btn ${cls}" onclick="selectAiPolicy('${d.val}')">${d.label}</button>`;
         }).join("");
     }
     function selectAiPolicy(val) {
@@ -1324,7 +1372,7 @@
       const dr = document.getElementById("sourceDrawer");
       const btn = document.getElementById("sourceExpandBtn");
       const open = dr.classList.toggle("open");
-      btn.textContent = open ? "접기 ▴" : "전체 펼치기 ▾";
+      btn.textContent = open ? "접기 ▴" : "전체 목록 ▾";
     }
     function renderLocalSourceDirectory(st) {
       const cfgs = st.sources_config || [];
@@ -1334,7 +1382,7 @@
       cfgs.forEach(c => { cfgMap[c.id] = c; });
 
       const titleEl = document.getElementById("sourceBarTitle");
-      if (titleEl) titleEl.textContent = `수집 출처 ${cfgs.length}곳`;
+      if (titleEl) titleEl.innerHTML = `<span class="source-live-dot"></span>LIVE ${cfgs.length}곳`;
 
       const sorted = cfgs.map(c => ({ id: c.id, name: c.name, url: c.url, count: cntMap[c.id] || 0 }))
         .sort((a, b) => b.count - a.count);
@@ -1342,7 +1390,7 @@
       if (strip) {
         strip.innerHTML = sorted.map(s => {
           const shortName = String(s.name || "").replace(/\s*\([^)]*\)/g, "").trim() || s.name;
-          return `<a class="src-link-pill" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.name)} 공식 페이지 열기">${esc(shortName)}${s.count ? ` <span class="cnt">${s.count}</span>` : ""} ↗</a>`;
+          return `<a class="src-link-pill" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.name)} 공식 페이지 열기">${esc(shortName)}${s.count ? `<span class="cnt">${s.count}</span>` : ""}<span class="arr">↗</span></a>`;
         }).join("");
         if (!_srcWheelBound) {
           _srcWheelBound = true;

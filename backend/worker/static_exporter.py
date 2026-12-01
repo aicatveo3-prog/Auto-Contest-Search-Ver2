@@ -169,18 +169,24 @@ def _build_static_html() -> str:
       background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
 
-    /* Top Slim Clickable Sources Strip + Expandable 4-Group Directory */
+    /* Top Slim Clickable Sources Strip + Expandable 4-Group Directory (시안 C — Bold Bookends) */
     .source-bar-wrap {
-      background: var(--surface); border-bottom: 1px solid var(--border);
+      background: var(--surface); border-bottom: 1.5px solid var(--border-strong);
     }
     .source-bar-inner {
-      max-width: 1200px; margin: 0 auto; padding: 8px 18px;
+      max-width: 1200px; margin: 0 auto; padding: 9px 18px;
       display: flex; align-items: center; gap: 10px;
     }
     .source-bar-title {
-      font-size: 11.5px; font-weight: 800; color: var(--accent);
-      background: var(--accent-soft); border: 1px solid var(--accent-border);
-      padding: 3px 9px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 800; color: #ffffff;
+      background: #0f172a; padding: 5px 11px; border-radius: 8px;
+      white-space: nowrap; flex-shrink: 0; letter-spacing: -0.01em;
+    }
+    [data-theme="dark"] .source-bar-title { background: #1e293b; border: 1px solid var(--border-strong); }
+    .source-live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.32);
     }
     .source-strip {
       flex: 1; display: flex; align-items: center; gap: 6px;
@@ -189,23 +195,28 @@ def _build_static_html() -> str:
     }
     .source-strip::-webkit-scrollbar { display: none; }
     .src-link-pill {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface-subtle); color: var(--ink-secondary);
-      font-size: 11.5px; font-weight: 600; text-decoration: none; white-space: nowrap; flex-shrink: 0;
-      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 7px; border: 1px solid var(--border-strong);
+      background: var(--bg); color: var(--ink);
+      font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; flex-shrink: 0;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.12s ease;
     }
     .src-link-pill:hover {
-      border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
+      border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px);
     }
-    .src-link-pill .cnt { font-size: 10.5px; color: var(--ink-muted); font-weight: 700; }
-    .src-link-pill:hover .cnt { color: var(--accent); }
+    .src-link-pill .cnt {
+      font-size: 10.5px; color: var(--ink-secondary); font-weight: 800;
+      background: var(--surface-subtle); padding: 1px 5px; border-radius: 4px;
+    }
+    .src-link-pill:hover .cnt { background: rgba(37, 99, 235, 0.14); color: var(--accent); }
+    .src-link-pill .arr { color: var(--accent); font-weight: 800; }
     .src-expand-btn {
-      height: 27px; padding: 0 10px; border-radius: 999px;
-      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
-      font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      height: 29px; padding: 0 12px; border-radius: 8px;
+      border: none; background: var(--accent); color: #ffffff;
+      font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      transition: opacity 0.15s ease;
     }
-    .src-expand-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .src-expand-btn:hover { opacity: 0.9; }
     .source-drawer {
       display: none; border-top: 1px solid var(--border); background: var(--bg);
     }
@@ -349,26 +360,70 @@ def _build_static_html() -> str:
     }
     .toggle-pill input { accent-color: var(--accent); width: 15px; height: 15px; }
 
-    .filter-split-row {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px 14px; margin-bottom: 10px;
+    /* 2-Column Dashboard Filter Board (시안 C — Linear Style) */
+    .filter-board {
+      display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: stretch;
+      margin-bottom: 14px;
     }
-    .days-inline {
-      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px 8px;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
-      padding: 4px 11px;
+    @media (max-width: 820px) { .filter-board { grid-template-columns: 1fr; } }
+    .filter-left-card {
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 13px;
+      padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; justify-content: center;
     }
-    .days-label { font-size: 12px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+    .ai-seg-group {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px;
+      background: var(--surface-subtle); padding: 4px; border-radius: 10px; width: fit-content;
+    }
+    .ai-seg-btn {
+      height: 29px; padding: 0 11px; border-radius: 7px; border: none;
+      background: transparent; font-size: 12px; font-weight: 700; cursor: pointer;
+      color: var(--ink-secondary); transition: all 0.14s ease;
+    }
+    .ai-seg-btn:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+    .ai-seg-btn.t-usable { color: var(--accent); }
+    .ai-seg-btn.t-req { color: #7c3aed; }
+    .ai-seg-btn.t-allow { color: #059669; }
+    .ai-seg-btn.t-prohib { color: #dc2626; }
+    [data-theme="dark"] .ai-seg-btn.t-req { color: #c4b5fd; }
+    [data-theme="dark"] .ai-seg-btn.t-allow { color: #34d399; }
+    [data-theme="dark"] .ai-seg-btn.t-prohib { color: #f87171; }
+    .ai-seg-btn.active {
+      background: var(--surface); color: var(--ink); font-weight: 800;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+    .ai-seg-btn.active-usable { background: var(--accent); color: #fff; font-weight: 800; }
+    .ai-seg-btn.active-req { background: #6d28d9; color: #fff; font-weight: 800; }
+    .ai-seg-btn.active-allow { background: #059669; color: #fff; font-weight: 800; }
+    .ai-seg-btn.active-prohib { background: #dc2626; color: #fff; font-weight: 800; }
+
+    .cat-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .cat-btn {
+      height: 28px; padding: 0 10px; border-radius: 7px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--ink-secondary); font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .cat-btn:hover { border-color: var(--ink); color: var(--ink); }
+    .cat-btn.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .days-control-card {
+      background: linear-gradient(155deg, var(--accent-soft) 0%, var(--surface) 100%);
+      border: 1.5px solid var(--accent-border); border-radius: 13px;
+      padding: 11px 15px; display: flex; flex-direction: column; justify-content: center; gap: 7px;
+      min-width: 224px;
+    }
+    .days-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .days-label { font-size: 12px; font-weight: 800; color: var(--accent); white-space: nowrap; }
     .days-badge {
       display: inline-flex; align-items: center; justify-content: center; min-width: 58px;
-      padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
-      background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); white-space: nowrap;
+      padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 900;
+      background: var(--accent); color: #ffffff; white-space: nowrap;
     }
-    .days-range { width: 104px; height: 5px; accent-color: var(--accent); cursor: pointer; }
-    .days-presets { display: inline-flex; align-items: center; gap: 4px; }
+    .days-range { width: 100%; height: 6px; accent-color: var(--accent); cursor: pointer; }
+    .days-presets { display: flex; gap: 5px; }
     .days-preset {
-      height: 23px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface-subtle); color: var(--ink-secondary); font-size: 11px; font-weight: 600; cursor: pointer;
+      flex: 1; height: 24px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--accent-border);
+      background: var(--surface); color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer;
     }
     .days-preset.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
@@ -497,9 +552,9 @@ def _build_static_html() -> str:
 
   <section class="source-bar-wrap" aria-label="수집 출처 사이트 목록">
     <div class="source-bar-inner">
-      <span class="source-bar-title" id="sourceBarTitle">수집 출처</span>
+      <span class="source-bar-title" id="sourceBarTitle"><span class="source-live-dot"></span>LIVE 25곳</span>
       <div class="source-strip" id="sourceStrip"></div>
-      <button type="button" class="src-expand-btn" id="sourceExpandBtn" onclick="toggleSourceDrawer()">전체 펼치기 ▾</button>
+      <button type="button" class="src-expand-btn" id="sourceExpandBtn" onclick="toggleSourceDrawer()">전체 목록 ▾</button>
     </div>
     <div class="source-drawer" id="sourceDrawer">
       <div class="source-drawer-inner" id="sourceDrawerGrid"></div>
@@ -528,16 +583,20 @@ def _build_static_html() -> str:
       <label class="toggle-pill"><input type="checkbox" id="openOnly" checked onchange="renderList(false)" />진행중만</label>
     </div>
 
-    <div class="filter-split-row">
-      <div class="chip-row" id="aiChips" style="margin-bottom:0;"></div>
-      <div class="days-inline" title="마감까지 최소 남은 일수 (0~60일 직접 조절)">
-        <span class="days-label">준비 여유</span>
-        <span class="days-badge" id="minDaysBadge">D-10+</span>
+    <div class="filter-board">
+      <div class="filter-left-card">
+        <div class="ai-seg-group" id="aiChips"></div>
+        <div class="cat-row" id="catChips"></div>
+      </div>
+      <div class="days-control-card" title="마감까지 최소 남은 일수 (0~60일 직접 조절)">
+        <div class="days-card-head">
+          <span class="days-label">참여 준비 여유</span>
+          <span class="days-badge" id="minDaysBadge">D-10+</span>
+        </div>
         <input type="range" id="minDaysSlider" class="days-range" min="0" max="60" step="1" value="10" oninput="setMinDays(this.value)" />
         <div class="days-presets" id="minDaysPresets"></div>
       </div>
     </div>
-    <div class="chip-row" id="catChips"></div>
 
     <div class="result-bar"><span id="resultCount"></span></div>
     <div class="cards" id="cards"></div>
@@ -607,19 +666,19 @@ def _build_static_html() -> str:
 
     function renderChips(stats) {
       const ap = stats.ai_policy_counts || {};
-      const req = ap.required || 0, allow = ap.allowed || 0, prohib = ap.prohibited || 0, unspec = ap.unspecified || 0;
+      const req = ap.required || 0, allow = ap.allowed || 0, prohib = ap.prohibited || 0;
       const aiDefs = [
-        { v: "", l: `전체 ${ALL.length}`, c: "active" },
-        { v: "usable", l: `AI 사용 가능 ${req + allow}`, c: "active-usable" },
-        { v: "required", l: `AI 필수 ${req}`, c: "active-req" },
-        { v: "allowed", l: `AI 허용 ${allow}`, c: "active-allow" },
-        { v: "prohibited", l: `AI 금지 ${prohib}`, c: "active-prohib" },
+        { v: "", l: `AI 전체 ${ALL.length}`, t: "", c: "active" },
+        { v: "usable", l: `사용가능 ${req + allow}`, t: "t-usable", c: "active-usable" },
+        { v: "required", l: `필수 ${req}`, t: "t-req", c: "active-req" },
+        { v: "allowed", l: `허용 ${allow}`, t: "t-allow", c: "active-allow" },
+        { v: "prohibited", l: `금지 ${prohib}`, t: "t-prohib", c: "active-prohib" },
       ];
-      document.getElementById("aiChips").innerHTML = `<span class="chip-label">AI 규정</span>` +
-        aiDefs.map(d => `<button class="chip ${activeAi === d.v ? d.c : ""}" onclick="activeAi='${d.v}';renderChips(window._STATS);renderList(false)">${d.l}</button>`).join("");
+      document.getElementById("aiChips").innerHTML =
+        aiDefs.map(d => `<button type="button" class="ai-seg-btn ${activeAi === d.v ? d.c : d.t}" onclick="activeAi='${d.v}';renderChips(window._STATS);renderList(false)">${d.l}</button>`).join("");
       document.getElementById("catChips").innerHTML = CATS.map(c => {
         const v = c === "전체" ? "" : c;
-        return `<button class="chip ${activeCat === v ? "active" : ""}" onclick="activeCat='${v}';renderChips(window._STATS);renderList(false)">${c}</button>`;
+        return `<button type="button" class="cat-btn ${activeCat === v ? "active" : ""}" onclick="activeCat='${v}';renderChips(window._STATS);renderList(false)">${c}</button>`;
       }).join("");
     }
 
@@ -776,21 +835,21 @@ def _build_static_html() -> str:
       const dr = document.getElementById("sourceDrawer");
       const btn = document.getElementById("sourceExpandBtn");
       const open = dr.classList.toggle("open");
-      btn.textContent = open ? "접기 ▴" : "전체 펼치기 ▾";
+      btn.textContent = open ? "접기 ▴" : "전체 목록 ▾";
     }
 
     function renderSourceDirectory(dirGroups) {
       const groups = Array.isArray(dirGroups) ? dirGroups : [];
       const flat = groups.flatMap(g => g.items || []);
       const titleEl = document.getElementById("sourceBarTitle");
-      if (titleEl) titleEl.textContent = `수집 출처 ${flat.length}곳`;
+      if (titleEl) titleEl.innerHTML = `<span class="source-live-dot"></span>LIVE ${flat.length}곳`;
 
       const sorted = [...flat].sort((a, b) => (b.count || 0) - (a.count || 0));
       const strip = document.getElementById("sourceStrip");
       if (strip) {
         strip.innerHTML = sorted.map(s => {
-          const shortName = String(s.name || "").replace(/\s*\([^)]*\)/g, "").trim() || s.name;
-          return `<a class="src-link-pill" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.name)} 공식 페이지 열기">${esc(shortName)}${s.count ? ` <span class="cnt">${s.count}</span>` : ""} ↗</a>`;
+          const shortName = String(s.name || "").replace(/\\s*\\([^)]*\\)/g, "").trim() || s.name;
+          return `<a class="src-link-pill" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.name)} 공식 페이지 열기">${esc(shortName)}${s.count ? `<span class="cnt">${s.count}</span>` : ""}<span class="arr">↗</span></a>`;
         }).join("");
         strip.addEventListener("wheel", e => {
           if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
