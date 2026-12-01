@@ -282,81 +282,74 @@
     }
     .modal-ai-policy .note { color: var(--ink-secondary); line-height: 1.5; }
 
-    /* Minimum Remaining Days Slider Bar */
-    .days-bar {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
-      padding: 10px 15px; border-radius: var(--radius-md);
+    /* Compact Inline Minimum Remaining Days Slider (Right of AI Policy Chips) */
+    .filter-split-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+    }
+    .days-inline {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px 9px;
+      padding: 5px 11px; border-radius: 999px;
       background: var(--surface); border: 1px solid var(--border);
     }
-    .days-bar-head {
-      display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
-    }
-    .days-bar-label { font-size: 12.5px; font-weight: 700; color: var(--ink-secondary); }
+    .days-bar-label { font-size: 12px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
     .days-val-pill {
-      display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 2px 9px; border-radius: 999px; min-width: 64px;
       background: var(--accent-soft); border: 1px solid var(--accent-border);
-      color: var(--accent); font-size: 12px; font-weight: 800; min-width: 92px; justify-content: center;
+      color: var(--accent); font-size: 11.5px; font-weight: 800; white-space: nowrap;
     }
-    .days-slider-wrap {
-      flex: 1 1 180px; display: flex; align-items: center; gap: 8px;
-    }
-    .days-slider-wrap span { font-size: 11px; color: var(--ink-muted); font-weight: 600; white-space: nowrap; }
     .days-range {
-      width: 100%; height: 6px; accent-color: var(--accent); cursor: pointer;
+      width: 108px; height: 5px; accent-color: var(--accent); cursor: pointer;
     }
-    .days-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+    .days-presets { display: inline-flex; align-items: center; gap: 4px; }
     .days-preset {
-      height: 26px; padding: 0 9px; border-radius: 999px;
+      height: 23px; padding: 0 7px; border-radius: 999px;
       border: 1px solid var(--border); background: var(--surface-subtle);
-      color: var(--ink-secondary); font-size: 11.5px; font-weight: 600; cursor: pointer;
+      color: var(--ink-secondary); font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .days-preset:hover { border-color: var(--border-strong); color: var(--ink); }
     .days-preset.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
     /* Status Banner */
     #statusBanner {
-      display: none; margin-bottom: 20px; padding: 12px 16px; border-radius: var(--radius-md);
+      display: none; margin-bottom: 16px; padding: 12px 16px; border-radius: var(--radius-md);
       background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent);
       font-size: 13.5px; font-weight: 600; align-items: center; gap: 10px;
     }
     #statusBanner.show { display: flex; }
 
-    /* Prominent Today Date & Daily Collection Status Card */
-    .today-banner {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px;
-      padding: 18px 22px; border-radius: 16px; margin-bottom: 22px;
+    /* Hero Top-Right Today Date & Collection Status Card */
+    .today-card {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+      padding: 12px 16px; border-radius: 14px;
       border: 1.5px solid var(--border); background: var(--surface);
-      box-shadow: var(--shadow-xs);
+      box-shadow: var(--shadow-xs); flex-shrink: 0;
     }
-    .today-banner.is-done {
+    .today-card.is-done {
       border-color: rgba(16, 185, 129, 0.45);
-      background: linear-gradient(135deg, var(--open-bg) 0%, var(--surface) 65%);
+      background: linear-gradient(135deg, var(--open-bg) 0%, var(--surface) 72%);
     }
-    .today-banner.is-pending {
+    .today-card.is-pending {
       border-color: rgba(245, 158, 11, 0.5);
-      background: linear-gradient(135deg, var(--prize-bg) 0%, var(--surface) 65%);
+      background: linear-gradient(135deg, var(--prize-bg) 0%, var(--surface) 72%);
     }
-    .today-left { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+    .today-top-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .today-date-big {
-      font-size: clamp(20px, 2.4vw, 25px); font-weight: 800; letter-spacing: -0.03em; color: var(--ink);
-      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 17px; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); white-space: nowrap;
     }
     .today-status-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 800; letter-spacing: -0.015em;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
     }
     .today-status-pill.done { background: #10b981; color: #ffffff; }
     .today-status-pill.pending { background: #f59e0b; color: #ffffff; }
-    .today-status-dot {
-      width: 8px; height: 8px; border-radius: 50%; background: #ffffff;
+    .today-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #ffffff; }
+    .today-meta {
+      font-size: 12px; color: var(--ink-secondary); font-weight: 500;
     }
-    .today-right {
-      display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
-      font-size: 13px; color: var(--ink-secondary); font-weight: 500;
-    }
-    .today-right strong { color: var(--ink); font-weight: 700; }
+    .today-meta strong { color: var(--ink); font-weight: 700; }
     @media (max-width: 720px) {
-      .today-right { align-items: flex-start; }
+      .today-card { align-items: flex-start; width: 100%; }
     }
 
     /* Contest Grid & Cards */
@@ -695,8 +688,6 @@
 
     <!-- EXPLORE VIEW -->
     <section id="viewExplore">
-      <div id="todayStatusBanner" class="today-banner"></div>
-
       <div class="hero">
         <div>
           <h1 class="hero-title">공모전 · 지원사업 통합 탐색</h1>
@@ -704,8 +695,9 @@
             <span class="live-pill"><span class="live-dot"></span>DeepSeek V4.1 자동 정제</span>
             <span>공공·IT·AI·디자인·종합 공모전 포털(25개 소스)에서 노이즈를 걸러내고 중복을 병합합니다.</span>
           </div>
+          <div class="hero-stats" id="heroStats" style="margin-top:10px;"></div>
         </div>
-        <div class="hero-stats" id="heroStats"></div>
+        <div id="todayStatusBanner" class="today-card"></div>
       </div>
 
       <div class="controls-wrap">
@@ -746,20 +738,15 @@
           </label>
         </div>
 
-        <div class="days-bar">
-          <div class="days-bar-head">
-            <span class="days-bar-label">참여 준비 여유</span>
-            <span class="days-val-pill" id="minDaysBadge">D-10 이상</span>
-          </div>
-          <div class="days-slider-wrap">
-            <span>0일</span>
+        <div class="filter-split-row">
+          <div class="ai-filter-row" id="aiPolicyChips"></div>
+          <div class="days-inline" title="마감까지 최소 남은 일수 (0~60일 직접 조절)">
+            <span class="days-bar-label">준비 여유</span>
+            <span class="days-val-pill" id="minDaysBadge">D-10+</span>
             <input type="range" id="minDaysSlider" class="days-range" min="0" max="60" step="1" value="10" oninput="onMinDaysInput(this.value)" />
-            <span>60일</span>
+            <div class="days-presets" id="minDaysPresets"></div>
           </div>
-          <div class="days-presets" id="minDaysPresets"></div>
         </div>
-
-        <div class="ai-filter-row" id="aiPolicyChips"></div>
         <div class="chip-row" id="categoryChips"></div>
       </div>
 
@@ -949,11 +936,9 @@
 
     const DAY_PRESETS = [
       { v: 0, l: "전체" },
-      { v: 3, l: "3일+" },
-      { v: 7, l: "7일+" },
-      { v: 10, l: "10일+" },
-      { v: 14, l: "14일+" },
-      { v: 30, l: "30일+" },
+      { v: 7, l: "7+" },
+      { v: 10, l: "10+" },
+      { v: 30, l: "30+" },
     ];
     let minDaysVal = 10;
     function renderMinDaysPresets() {
@@ -968,7 +953,7 @@
       const slider = document.getElementById("minDaysSlider");
       if (slider && Number(slider.value) !== minDaysVal) slider.value = minDaysVal;
       const badge = document.getElementById("minDaysBadge");
-      if (badge) badge.textContent = minDaysVal === 0 ? "제한 없음" : `D-${minDaysVal} 이상`;
+      if (badge) badge.textContent = minDaysVal === 0 ? "전체" : `D-${minDaysVal}+`;
       renderMinDaysPresets();
     }
     function onMinDaysInput(v) {
@@ -1245,18 +1230,17 @@
         if (daysAgo > 0) diffNote = ` (${daysAgo}일 전)`;
       }
 
-      el.className = `today-banner ${collectedToday ? "is-done" : "is-pending"}`;
+      el.className = `today-card ${collectedToday ? "is-done" : "is-pending"}`;
       el.innerHTML = `
-        <div class="today-left">
-          <div class="today-date-big">오늘 ${esc(dateLabel)}</div>
+        <div class="today-top-row">
+          <div class="today-date-big">${yyyy}.${mm}.${dd} (${weekdays[now.getDay()]})</div>
           <span class="today-status-pill ${collectedToday ? "done" : "pending"}">
             <span class="today-status-dot"></span>
-            ${collectedToday ? "오늘 수집 완료" : "오늘 아직 미수집"}
+            ${collectedToday ? "오늘 수집 완료" : "오늘 미수집"}
           </span>
         </div>
-        <div class="today-right">
-          <div>마지막 수집: <strong>${esc(lastNice)}</strong>${esc(diffNote)}</div>
-          <div>${collectedToday ? `오늘 기준 최신 데이터 반영됨 (신규 ${st.today_new_count || 0}건)` : "매일 오전 8시 자동 수집 · 우측 상단 'AI 수집 실행'으로 즉시 수집 가능"}</div>
+        <div class="today-meta">
+          마지막 수집 <strong>${esc(lastNice)}</strong>${esc(diffNote)}${collectedToday ? ` · 신규 <strong>${st.today_new_count || 0}건</strong>` : ""}
         </div>
       `;
     }

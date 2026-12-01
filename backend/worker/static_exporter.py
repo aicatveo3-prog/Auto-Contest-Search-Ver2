@@ -160,41 +160,42 @@ def _build_static_html() -> str:
       height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
-    main { max-width: 1200px; margin: 0 auto; padding: 24px 18px 64px; }
-    .today-banner {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px;
-      padding: 18px 20px; border-radius: 16px; margin-bottom: 20px;
-      border: 1.5px solid var(--border); background: var(--surface);
+    main { max-width: 1200px; margin: 0 auto; padding: 18px 18px 64px; }
+    .hero {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: 14px 20px; margin-bottom: 16px;
     }
-    .today-banner.is-done {
+    .hero-main { flex: 1 1 360px; }
+    .hero h1 { font-size: clamp(22px, 3vw, 27px); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 5px; }
+    .hero-sub { font-size: 13px; color: var(--ink-secondary); margin-bottom: 9px; }
+    .hero-stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink-muted); margin-bottom: 0; }
+    .hero-stats strong { color: var(--ink); font-weight: 800; margin-left: 4px; }
+
+    .today-card {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+      padding: 12px 16px; border-radius: 14px;
+      border: 1.5px solid var(--border); background: var(--surface); flex-shrink: 0;
+    }
+    .today-card.is-done {
       border-color: rgba(16, 185, 129, 0.5);
-      background: linear-gradient(135deg, var(--open-bg) 0%, var(--surface) 65%);
+      background: linear-gradient(135deg, var(--open-bg) 0%, var(--surface) 72%);
     }
-    .today-banner.is-pending {
+    .today-card.is-pending {
       border-color: rgba(245, 158, 11, 0.55);
-      background: linear-gradient(135deg, var(--prize-bg) 0%, var(--surface) 65%);
+      background: linear-gradient(135deg, var(--prize-bg) 0%, var(--surface) 72%);
     }
-    .today-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-    .today-date-big {
-      font-size: clamp(20px, 4.2vw, 26px); font-weight: 800; letter-spacing: -0.03em; color: var(--ink);
-    }
+    .today-top-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .today-date-big { font-size: 17px; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); white-space: nowrap; }
     .today-status-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 800; letter-spacing: -0.015em;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; white-space: nowrap;
     }
     .today-status-pill.done { background: #10b981; color: #ffffff; }
     .today-status-pill.pending { background: #f59e0b; color: #ffffff; }
-    .today-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffffff; }
-    .today-right {
-      display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
-      font-size: 13px; color: var(--ink-secondary);
-    }
-    .today-right strong { color: var(--ink); font-weight: 700; }
-    @media (max-width: 720px) { .today-right { align-items: flex-start; } }
-    .hero h1 { font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 6px; }
-    .hero-sub { font-size: 13.5px; color: var(--ink-secondary); margin-bottom: 14px; }
-    .hero-stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink-muted); margin-bottom: 20px; }
-    .hero-stats strong { color: var(--ink); font-weight: 800; margin-left: 4px; }
+    .today-dot { width: 7px; height: 7px; border-radius: 50%; background: #ffffff; }
+    .today-meta { font-size: 12px; color: var(--ink-secondary); }
+    .today-meta strong { color: var(--ink); font-weight: 700; }
+    @media (max-width: 720px) { .today-card { align-items: flex-start; width: 100%; } }
 
     .toolbar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
@@ -216,25 +217,26 @@ def _build_static_html() -> str:
     }
     .toggle-pill input { accent-color: var(--accent); width: 15px; height: 15px; }
 
-    .days-bar {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
-      padding: 10px 14px; margin-bottom: 12px;
+    .filter-split-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px 14px; margin-bottom: 10px;
     }
-    .days-head { display: inline-flex; align-items: center; gap: 8px; }
-    .days-label { font-size: 12.5px; font-weight: 700; color: var(--ink-secondary); }
+    .days-inline {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px 8px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px 11px;
+    }
+    .days-label { font-size: 12px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
     .days-badge {
-      display: inline-flex; align-items: center; justify-content: center; min-width: 86px;
-      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
-      background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent);
+      display: inline-flex; align-items: center; justify-content: center; min-width: 58px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); white-space: nowrap;
     }
-    .days-slider-wrap { flex: 1 1 170px; display: flex; align-items: center; gap: 8px; }
-    .days-slider-wrap span { font-size: 11px; color: var(--ink-muted); font-weight: 600; white-space: nowrap; }
-    .days-range { width: 100%; height: 6px; accent-color: var(--accent); cursor: pointer; }
-    .days-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+    .days-range { width: 104px; height: 5px; accent-color: var(--accent); cursor: pointer; }
+    .days-presets { display: inline-flex; align-items: center; gap: 4px; }
     .days-preset {
-      height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--surface-subtle); color: var(--ink-secondary); font-size: 11.5px; font-weight: 600; cursor: pointer;
+      height: 23px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-subtle); color: var(--ink-secondary); font-size: 11px; font-weight: 600; cursor: pointer;
     }
     .days-preset.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
@@ -352,12 +354,13 @@ def _build_static_html() -> str:
   </header>
 
   <main>
-    <div id="todayBanner" class="today-banner"></div>
-
     <section class="hero">
-      <h1>공모전 · 지원사업 통합 탐색</h1>
-      <p class="hero-sub">25개 공공·IT·AI·디자인 포털에서 매일 오전 8시 자동 수집하고 DeepSeek V4.1이 문서까지 분석합니다.</p>
-      <div class="hero-stats" id="heroStats"></div>
+      <div class="hero-main">
+        <h1>공모전 · 지원사업 통합 탐색</h1>
+        <p class="hero-sub">25개 공공·IT·AI·디자인 포털에서 매일 오전 8시 자동 수집하고 DeepSeek V4.1이 문서까지 분석합니다.</p>
+        <div class="hero-stats" id="heroStats"></div>
+      </div>
+      <div id="todayBanner" class="today-card"></div>
     </section>
 
     <div class="toolbar">
@@ -373,20 +376,15 @@ def _build_static_html() -> str:
       <label class="toggle-pill"><input type="checkbox" id="newOnly" onchange="renderList(false)" /><span id="newOnlyLbl">오늘 신규만</span></label>
     </div>
 
-    <div class="days-bar">
-      <div class="days-head">
-        <span class="days-label">참여 준비 여유</span>
-        <span class="days-badge" id="minDaysBadge">D-10 이상</span>
-      </div>
-      <div class="days-slider-wrap">
-        <span>0일</span>
+    <div class="filter-split-row">
+      <div class="chip-row" id="aiChips" style="margin-bottom:0;"></div>
+      <div class="days-inline" title="마감까지 최소 남은 일수 (0~60일 직접 조절)">
+        <span class="days-label">준비 여유</span>
+        <span class="days-badge" id="minDaysBadge">D-10+</span>
         <input type="range" id="minDaysSlider" class="days-range" min="0" max="60" step="1" value="10" oninput="setMinDays(this.value)" />
-        <span>60일</span>
+        <div class="days-presets" id="minDaysPresets"></div>
       </div>
-      <div class="days-presets" id="minDaysPresets"></div>
     </div>
-
-    <div class="chip-row" id="aiChips"></div>
     <div class="chip-row" id="catChips"></div>
 
     <div class="result-bar"><span id="resultCount"></span></div>
@@ -402,7 +400,7 @@ def _build_static_html() -> str:
 
   <script>
     const CATS = ["전체", "AI/IT", "창업", "정책/아이디어", "영상/콘텐츠", "디자인", "건축/공간", "문학/예술", "지원사업", "R&D"];
-    const DAY_PRESETS = [{v:0,l:"전체"},{v:3,l:"3일+"},{v:7,l:"7일+"},{v:10,l:"10일+"},{v:14,l:"14일+"},{v:30,l:"30일+"}];
+    const DAY_PRESETS = [{v:0,l:"전체"},{v:7,l:"7+"},{v:10,l:"10+"},{v:30,l:"30+"}];
     let ALL = [], FILTERED = [], SHOWN = 0;
     const PAGE = 60;
     let activeCat = "", activeAi = "", minDaysVal = 10;
@@ -412,7 +410,7 @@ def _build_static_html() -> str:
       const sl = document.getElementById("minDaysSlider");
       if (sl && Number(sl.value) !== minDaysVal) sl.value = minDaysVal;
       const bg = document.getElementById("minDaysBadge");
-      if (bg) bg.textContent = minDaysVal === 0 ? "제한 없음" : `D-${minDaysVal} 이상`;
+      if (bg) bg.textContent = minDaysVal === 0 ? "전체" : `D-${minDaysVal}+`;
       const box = document.getElementById("minDaysPresets");
       if (box) {
         box.innerHTML = DAY_PRESETS.map(p =>
@@ -607,18 +605,17 @@ def _build_static_html() -> str:
         if (daysAgo > 0) diffNote = ` (${daysAgo}일 전)`;
       }
 
-      el.className = `today-banner ${collectedToday ? "is-done" : "is-pending"}`;
+      el.className = `today-card ${collectedToday ? "is-done" : "is-pending"}`;
       el.innerHTML = `
-        <div class="today-left">
-          <div class="today-date-big">오늘 ${esc(dateLabel)}</div>
+        <div class="today-top-row">
+          <div class="today-date-big">${yyyy}.${mm}.${dd} (${weekdays[now.getDay()]})</div>
           <span class="today-status-pill ${collectedToday ? "done" : "pending"}">
             <span class="today-dot"></span>
-            ${collectedToday ? "오늘 수집 완료" : "오늘 아직 미수집"}
+            ${collectedToday ? "오늘 수집 완료" : "오늘 미수집"}
           </span>
         </div>
-        <div class="today-right">
-          <div>마지막 수집: <strong>${esc(lastNice)}</strong>${esc(diffNote)}</div>
-          <div>${collectedToday ? `오늘 기준 최신 데이터 반영됨 (오늘 신규 ${st.today_new_count || 0}건)` : "매일 오전 8시 자동 수집 예정 (PC 로그인 시 자동 보완)"}</div>
+        <div class="today-meta">
+          마지막 수집 <strong>${esc(lastNice)}</strong>${esc(diffNote)}${collectedToday ? ` · 신규 <strong>${st.today_new_count || 0}건</strong>` : ""}
         </div>
       `;
     }
