@@ -552,7 +552,6 @@
       const req = ap.required || 0, allow = ap.allowed || 0, prohib = ap.prohibited || 0;
       const aiDefs = [
         { v: "", l: `AI 전체 ${ALL.length}`, t: "", c: "active" },
-        { v: "usable", l: `사용가능 ${req + allow}`, t: "t-usable", c: "active-usable" },
         { v: "required", l: `필수 ${req}`, t: "t-req", c: "active-req" },
         { v: "allowed", l: `허용 ${allow}`, t: "t-allow", c: "active-allow" },
         { v: "prohibited", l: `금지 ${prohib}`, t: "t-prohib", c: "active-prohib" },

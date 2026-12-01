@@ -1059,11 +1059,9 @@
       const usable = req + allow;
       const defs = [
         { val: "", label: `AI 전체 ${req + allow + prohib + unspec}`, t: "", cls: "active" },
-        { val: "usable", label: `사용가능 ${usable}`, t: "t-usable", cls: "active-usable" },
         { val: "required", label: `필수 ${req}`, t: "t-req", cls: "active-req" },
         { val: "allowed", label: `허용 ${allow}`, t: "t-allow", cls: "active-allow" },
         { val: "prohibited", label: `금지 ${prohib}`, t: "t-prohib", cls: "active-prohib" },
-        { val: "unspecified", label: `미명시 ${unspec}`, t: "", cls: "active-unspec" },
       ];
       document.getElementById("aiPolicyChips").innerHTML =
         defs.map(d => {
