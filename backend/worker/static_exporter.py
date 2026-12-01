@@ -248,10 +248,8 @@ def _build_static_html() -> str:
     }
     .today-new-chip {
       display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
-      font-size: 11.5px; font-weight: 800; cursor: pointer; border: none;
-      background: #059669; color: #ffffff; transition: opacity 0.15s ease;
+      font-size: 11.5px; font-weight: 800; background: #059669; color: #ffffff;
     }
-    .today-new-chip:hover { opacity: 0.88; }
     .today-pending-chip {
       display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
       font-size: 11px; font-weight: 700; background: rgba(245,158,11,0.16); color: #b45309;
@@ -445,7 +443,6 @@ def _build_static_html() -> str:
         <option value="prize">상금 높은순</option>
       </select>
       <label class="toggle-pill"><input type="checkbox" id="openOnly" checked onchange="renderList(false)" />진행중만</label>
-      <label class="toggle-pill"><input type="checkbox" id="newOnly" onchange="renderList(false)" /><span id="newOnlyLbl">오늘 신규만</span></label>
     </div>
 
     <div class="filter-split-row">
@@ -576,7 +573,6 @@ def _build_static_html() -> str:
       const src = document.getElementById("sourceSel").value;
       const sort = document.getElementById("sortSel").value;
       const openOnly = document.getElementById("openOnly").checked;
-      const newOnly = document.getElementById("newOnly").checked;
 
       if (append && (_appending || SHOWN >= FILTERED.length)) return;
       _appending = true;
@@ -585,7 +581,6 @@ def _build_static_html() -> str:
           FILTERED = ALL.filter(it => {
             if (openOnly && !(it.is_rolling || it.dday === null || it.dday >= 0)) return false;
             if (minDaysVal > 0 && !(it.is_rolling || (it.dday !== null && it.dday !== undefined && it.dday >= minDaysVal))) return false;
-            if (newOnly && !it.is_new_today) return false;
             if (src && it.primary_source_id !== src) return false;
             if (activeCat && !(it.categories || []).includes(activeCat)) return false;
             if (activeAi === "usable" && !["required", "allowed"].includes(it.ai_policy)) return false;
@@ -694,15 +689,6 @@ def _build_static_html() -> str:
     function closeModal() { document.getElementById("backdrop").classList.remove("open"); }
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
-    function focusTodayNew() {
-      const cb = document.getElementById("newOnly");
-      if (cb) {
-        cb.checked = !cb.checked;
-        if (cb.checked && minDaysVal > 0) setMinDays(0);
-        else renderList(false);
-      }
-    }
-
     function renderTodayBanner(st) {
       const el = document.getElementById("todayBanner");
       if (!el) return;
@@ -743,7 +729,7 @@ def _build_static_html() -> str:
           </div>
           <div class="today-subrow">
             ${collectedToday
-              ? `<span>${esc(lastTime || lastNice)} 업데이트</span><button type="button" class="today-new-chip" onclick="focusTodayNew()" title="클릭하면 오늘 신규 공고만 모아봅니다">+${newCnt} 신규 보기</button>`
+              ? `<span>${esc(lastTime || lastNice)} 업데이트</span><span class="today-new-chip">+${newCnt} 신규</span>`
               : `<span>마지막 ${esc(lastNice)}</span>${diffNote ? `<span class="today-pending-chip">${esc(diffNote)}</span>` : ""}`
             }
           </div>
@@ -775,7 +761,6 @@ def _build_static_html() -> str:
         <span>진행 중<strong>${openLive.toLocaleString()}</strong></span>
         <span>오늘 신규<strong>${(st.today_new_count || 0).toLocaleString()}</strong></span>
         <span>연동 출처<strong>${(st.by_source || []).length}곳</strong></span>`;
-      document.getElementById("newOnlyLbl").textContent = `오늘 신규만 (${st.today_new_count || 0})`;
       const sel = document.getElementById("sourceSel");
       sel.innerHTML = `<option value="">전체 출처</option>` +
         (st.by_source || []).map(s => `<option value="${esc(s.source_id)}">${esc(s.source_name)} (${s.count})</option>`).join("");
