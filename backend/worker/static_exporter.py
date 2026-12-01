@@ -161,6 +161,36 @@ def _build_static_html() -> str:
       background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
     main { max-width: 1200px; margin: 0 auto; padding: 24px 18px 64px; }
+    .today-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px;
+      padding: 18px 20px; border-radius: 16px; margin-bottom: 20px;
+      border: 1.5px solid var(--border); background: var(--surface);
+    }
+    .today-banner.is-done {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: linear-gradient(135deg, var(--open-bg) 0%, var(--surface) 65%);
+    }
+    .today-banner.is-pending {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: linear-gradient(135deg, var(--prize-bg) 0%, var(--surface) 65%);
+    }
+    .today-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+    .today-date-big {
+      font-size: clamp(20px, 4.2vw, 26px); font-weight: 800; letter-spacing: -0.03em; color: var(--ink);
+    }
+    .today-status-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 800; letter-spacing: -0.015em;
+    }
+    .today-status-pill.done { background: #10b981; color: #ffffff; }
+    .today-status-pill.pending { background: #f59e0b; color: #ffffff; }
+    .today-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffffff; }
+    .today-right {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+      font-size: 13px; color: var(--ink-secondary);
+    }
+    .today-right strong { color: var(--ink); font-weight: 700; }
+    @media (max-width: 720px) { .today-right { align-items: flex-start; } }
     .hero h1 { font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 6px; }
     .hero-sub { font-size: 13.5px; color: var(--ink-secondary); margin-bottom: 14px; }
     .hero-stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink-muted); margin-bottom: 20px; }
@@ -300,6 +330,8 @@ def _build_static_html() -> str:
   </header>
 
   <main>
+    <div id="todayBanner" class="today-banner"></div>
+
     <section class="hero">
       <h1>공모전 · 지원사업 통합 탐색</h1>
       <p class="hero-sub">25개 공공·IT·AI·디자인 포털에서 매일 오전 8시 자동 수집하고 DeepSeek V4.1이 문서까지 분석합니다.</p>
@@ -493,14 +525,68 @@ def _build_static_html() -> str:
     function closeModal() { document.getElementById("backdrop").classList.remove("open"); }
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
+    function renderTodayBanner(st) {
+      const el = document.getElementById("todayBanner");
+      if (!el) return;
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const todayIso = `${yyyy}-${mm}-${dd}`;
+      const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+      const dateLabel = `${yyyy}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${weekdays[now.getDay()]})`;
+
+      const lastAt = (st.last_collected_at || "").trim();
+      const lastDate = (st.last_collected_date || lastAt.slice(0, 10) || "").trim();
+      const collectedToday = Boolean(lastDate && lastDate === todayIso);
+      const lastNice = lastAt ? lastAt.replace("T", " ").slice(0, 16) : "기록 없음";
+
+      let diffNote = "";
+      if (lastDate && !collectedToday) {
+        const d1 = new Date(todayIso + "T00:00:00");
+        const d2 = new Date(lastDate + "T00:00:00");
+        const daysAgo = Math.round((d1 - d2) / 86400000);
+        if (daysAgo > 0) diffNote = ` (${daysAgo}일 전)`;
+      }
+
+      el.className = `today-banner ${collectedToday ? "is-done" : "is-pending"}`;
+      el.innerHTML = `
+        <div class="today-left">
+          <div class="today-date-big">오늘 ${esc(dateLabel)}</div>
+          <span class="today-status-pill ${collectedToday ? "done" : "pending"}">
+            <span class="today-dot"></span>
+            ${collectedToday ? "오늘 수집 완료" : "오늘 아직 미수집"}
+          </span>
+        </div>
+        <div class="today-right">
+          <div>마지막 수집: <strong>${esc(lastNice)}</strong>${esc(diffNote)}</div>
+          <div>${collectedToday ? `오늘 기준 최신 데이터 반영됨 (오늘 신규 ${st.today_new_count || 0}건)` : "매일 오전 8시 자동 수집 예정 (PC 로그인 시 자동 보완)"}</div>
+        </div>
+      `;
+    }
+
     fetch("./data.json?t=" + Date.now()).then(r => r.json()).then(data => {
-      ALL = data.items || [];
+      // Recalculate D-day dynamically against visitor's real today date
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      ALL = (data.items || []).map(it => {
+        if (!it.is_rolling && it.deadline_date) {
+          const m = String(it.deadline_date).slice(0, 10).split("-");
+          if (m.length === 3) {
+            const dl = new Date(Number(m[0]), Number(m[1]) - 1, Number(m[2]));
+            it.dday = Math.round((dl - todayStart) / 86400000);
+          }
+        }
+        return it;
+      });
       window._STATS = data.stats || {};
       document.getElementById("updatedAt").textContent = "업데이트: " + (data.generated_at || "").replace("T", " ").slice(0, 16);
       const st = data.stats || {};
+      const openLive = ALL.filter(it => it.is_rolling || it.dday === null || it.dday >= 0).length;
+      renderTodayBanner(st);
       document.getElementById("heroStats").innerHTML = `
         <span>전체 공고<strong>${(st.total_contests || ALL.length).toLocaleString()}</strong></span>
-        <span>진행 중<strong>${(st.open_contests || 0).toLocaleString()}</strong></span>
+        <span>진행 중<strong>${openLive.toLocaleString()}</strong></span>
         <span>오늘 신규<strong>${(st.today_new_count || 0).toLocaleString()}</strong></span>
         <span>연동 출처<strong>${(st.by_source || []).length}곳</strong></span>`;
       document.getElementById("newOnlyLbl").textContent = `오늘 신규만 (${st.today_new_count || 0})`;
@@ -536,6 +622,21 @@ def export_static_site(today_new_ids: Optional[List[int]] = None) -> Dict[str, A
                 "SELECT COALESCE(ai_policy, 'unspecified'), COUNT(*) FROM contests WHERE is_active=1 GROUP BY ai_policy"
             ).fetchall()
         )
+        last_crawl_row = conn.execute(
+            "SELECT MAX(finished_at) AS last_at FROM crawl_runs WHERE status='ok' AND finished_at IS NOT NULL"
+        ).fetchone()
+        last_collected_at = (last_crawl_row["last_at"] or "") if last_crawl_row else ""
+
+    state_path = BASE_DIR / "state.json"
+    if state_path.exists():
+        try:
+            st_json = json.loads(state_path.read_text(encoding="utf-8"))
+            st_run_at = (st_json.get("last_run_at") or "").strip()
+            if st_run_at and st_run_at > last_collected_at:
+                last_collected_at = st_run_at
+        except Exception:
+            pass
+    last_collected_date = last_collected_at[:10] if len(last_collected_at) >= 10 else ""
 
     items = [_row_to_static_item(r, new_set) for r in rows]
     open_cnt = sum(1 for it in items if it["is_rolling"] or it["dday"] is None or it["dday"] >= 0)
@@ -546,6 +647,8 @@ def export_static_site(today_new_ids: Optional[List[int]] = None) -> Dict[str, A
             "total_contests": len(items),
             "open_contests": open_cnt,
             "today_new_count": len(new_set),
+            "last_collected_at": last_collected_at,
+            "last_collected_date": last_collected_date,
             "ai_policy_counts": ai_counts,
             "by_source": by_source,
         },

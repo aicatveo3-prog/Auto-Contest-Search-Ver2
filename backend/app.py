@@ -216,10 +216,33 @@ def get_stats():
             dict(r)
             for r in conn.execute("SELECT * FROM heal_events ORDER BY id DESC LIMIT 10").fetchall()
         ]
+        last_crawl_row = conn.execute(
+            "SELECT MAX(finished_at) AS last_at FROM crawl_runs WHERE status='ok' AND finished_at IS NOT NULL"
+        ).fetchone()
+        last_collected_at = (last_crawl_row["last_at"] or "") if last_crawl_row else ""
+
+    # Also check state.json from daily_runner.py in case daily run recorded a newer timestamp
+    state_path = BASE_DIR / "state.json"
+    today_new_count = 0
+    if state_path.exists():
+        try:
+            st_json = json.loads(state_path.read_text(encoding="utf-8"))
+            st_run_at = (st_json.get("last_run_at") or "").strip()
+            if st_run_at and st_run_at > last_collected_at:
+                last_collected_at = st_run_at
+            if st_json.get("last_success_date") == date.today().isoformat():
+                today_new_count = int(st_json.get("last_new_count") or 0)
+        except Exception:
+            pass
+
+    last_collected_date = last_collected_at[:10] if len(last_collected_at) >= 10 else ""
 
     return {
         "total_contests": total_contests,
         "deep_analyzed_count": deep_analyzed_count,
+        "last_collected_at": last_collected_at,
+        "last_collected_date": last_collected_date,
+        "today_new_count": today_new_count,
         "raw_stats": raw_stats,
         "ai_policy_counts": ai_policy_counts,
         "today_tokens": get_today_token_usage(),
