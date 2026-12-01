@@ -258,7 +258,17 @@
       display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-muted);
     }
     .card-foot .go { color: var(--accent); font-weight: 700; }
-    .load-more { text-align: center; margin-top: 24px; }
+    .load-more { text-align: center; margin-top: 22px; font-size: 13px; color: var(--ink-muted); min-height: 28px; }
+    .scroll-top-btn {
+      position: fixed; right: 20px; bottom: 22px; z-index: 40;
+      width: 42px; height: 42px; border-radius: 50%;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      font-size: 16px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.14);
+      display: none; align-items: center; justify-content: center;
+    }
+    .scroll-top-btn.show { display: flex; }
+    .scroll-top-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
     .btn {
       height: 40px; padding: 0 22px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 700; cursor: pointer;
@@ -342,10 +352,9 @@
 
     <div class="result-bar"><span id="resultCount"></span></div>
     <div class="cards" id="cards"></div>
-    <div class="load-more" id="loadMoreWrap" style="display:none;">
-      <button class="btn" id="loadMoreBtn" onclick="renderList(true)">더 보기</button>
-    </div>
+    <div class="load-more" id="loadMoreWrap"></div>
   </main>
+  <button id="scrollTopBtn" class="scroll-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="맨 위로">↑</button>
 
   <div class="backdrop" id="backdrop" onclick="if(event.target===this) closeModal()">
     <div class="modal" id="modalBody"></div>
@@ -425,51 +434,8 @@
       }).join("");
     }
 
-    function renderList(append) {
-      const q = document.getElementById("qInput").value.trim().toLowerCase();
-      const src = document.getElementById("sourceSel").value;
-      const sort = document.getElementById("sortSel").value;
-      const openOnly = document.getElementById("openOnly").checked;
-      const newOnly = document.getElementById("newOnly").checked;
-
-      if (!append) {
-        FILTERED = ALL.filter(it => {
-          if (openOnly && !(it.is_rolling || it.dday === null || it.dday >= 0)) return false;
-          if (minDaysVal > 0 && !(it.is_rolling || (it.dday !== null && it.dday !== undefined && it.dday >= minDaysVal))) return false;
-          if (newOnly && !it.is_new_today) return false;
-          if (src && it.primary_source_id !== src) return false;
-          if (activeCat && !(it.categories || []).includes(activeCat)) return false;
-          if (activeAi === "usable" && !["required", "allowed"].includes(it.ai_policy)) return false;
-          else if (activeAi && activeAi !== "usable" && it.ai_policy !== activeAi) return false;
-          if (q) {
-            const hay = `${it.title} ${it.organizer} ${it.card_description} ${it.deliverable_detail} ${it.eligibility_detail} ${it.prize_summary} ${(it.tags || []).join(" ")}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        });
-
-        FILTERED.sort((a, b) => {
-          if (sort === "new" && a.is_new_today !== b.is_new_today) return a.is_new_today ? -1 : 1;
-          if (sort === "prize") return (b.prize_total_krw || -1) - (a.prize_total_krw || -1);
-          if (sort === "deadline_desc") {
-            const ka = a.dday === null || a.dday === undefined ? [1, 0] : a.dday < 0 ? [2, -a.dday] : [0, -a.dday];
-            const kb = b.dday === null || b.dday === undefined ? [1, 0] : b.dday < 0 ? [2, -b.dday] : [0, -b.dday];
-            return ka[0] !== kb[0] ? ka[0] - kb[0] : ka[1] - kb[1];
-          }
-          const ka = a.dday === null || a.dday === undefined ? [1, 9999] : a.dday < 0 ? [2, -a.dday] : [0, a.dday];
-          const kb = b.dday === null || b.dday === undefined ? [1, 9999] : b.dday < 0 ? [2, -b.dday] : [0, b.dday];
-          return ka[0] !== kb[0] ? ka[0] - kb[0] : ka[1] - kb[1];
-        });
-        SHOWN = 0;
-      }
-
-      const slice = FILTERED.slice(0, SHOWN + PAGE);
-      SHOWN = slice.length;
-      document.getElementById("resultCount").textContent = `총 ${FILTERED.length.toLocaleString()}건 중 ${SHOWN.toLocaleString()}건 표시`;
-      document.getElementById("loadMoreWrap").style.display = SHOWN < FILTERED.length ? "block" : "none";
-      document.getElementById("loadMoreBtn").textContent = `더 보기 (남은 ${(FILTERED.length - SHOWN).toLocaleString()}건)`;
-
-      document.getElementById("cards").innerHTML = slice.map((it, idx) => `
+    function buildCardHtml(it, idx) {
+      return `
         <article class="card" onclick="openModal(${idx})">
           <div class="card-head">
             <span class="source-label">${esc(it.primary_source_name)}</span>
@@ -492,7 +458,92 @@
             <span>${esc(it.deadline_date || (it.is_rolling ? "상시모집" : "일정 확인"))}</span>
             <span class="go">상세 보기 →</span>
           </div>
-        </article>`).join("");
+        </article>`;
+    }
+
+    let _appending = false;
+    function renderList(append) {
+      const q = document.getElementById("qInput").value.trim().toLowerCase();
+      const src = document.getElementById("sourceSel").value;
+      const sort = document.getElementById("sortSel").value;
+      const openOnly = document.getElementById("openOnly").checked;
+      const newOnly = document.getElementById("newOnly").checked;
+
+      if (append && (_appending || SHOWN >= FILTERED.length)) return;
+      _appending = true;
+      try {
+        if (!append) {
+          FILTERED = ALL.filter(it => {
+            if (openOnly && !(it.is_rolling || it.dday === null || it.dday >= 0)) return false;
+            if (minDaysVal > 0 && !(it.is_rolling || (it.dday !== null && it.dday !== undefined && it.dday >= minDaysVal))) return false;
+            if (newOnly && !it.is_new_today) return false;
+            if (src && it.primary_source_id !== src) return false;
+            if (activeCat && !(it.categories || []).includes(activeCat)) return false;
+            if (activeAi === "usable" && !["required", "allowed"].includes(it.ai_policy)) return false;
+            else if (activeAi && activeAi !== "usable" && it.ai_policy !== activeAi) return false;
+            if (q) {
+              const hay = `${it.title} ${it.organizer} ${it.card_description} ${it.deliverable_detail} ${it.eligibility_detail} ${it.prize_summary} ${(it.tags || []).join(" ")}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+
+          FILTERED.sort((a, b) => {
+            if (sort === "new" && a.is_new_today !== b.is_new_today) return a.is_new_today ? -1 : 1;
+            if (sort === "prize") return (b.prize_total_krw || -1) - (a.prize_total_krw || -1);
+            if (sort === "deadline_desc") {
+              const ka = a.dday === null || a.dday === undefined ? [1, 0] : a.dday < 0 ? [2, -a.dday] : [0, -a.dday];
+              const kb = b.dday === null || b.dday === undefined ? [1, 0] : b.dday < 0 ? [2, -b.dday] : [0, -b.dday];
+              return ka[0] !== kb[0] ? ka[0] - kb[0] : ka[1] - kb[1];
+            }
+            const ka = a.dday === null || a.dday === undefined ? [1, 9999] : a.dday < 0 ? [2, -a.dday] : [0, a.dday];
+            const kb = b.dday === null || b.dday === undefined ? [1, 9999] : b.dday < 0 ? [2, -b.dday] : [0, b.dday];
+            return ka[0] !== kb[0] ? ka[0] - kb[0] : ka[1] - kb[1];
+          });
+          SHOWN = 0;
+        }
+
+        const start = SHOWN;
+        const chunk = FILTERED.slice(start, start + PAGE);
+        SHOWN = start + chunk.length;
+        const cardsEl = document.getElementById("cards");
+        if (!append) {
+          cardsEl.innerHTML = chunk.length
+            ? chunk.map((it, i) => buildCardHtml(it, start + i)).join("")
+            : `<div style="grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--ink-muted);">조건에 맞는 공모전이 없습니다.</div>`;
+        } else if (chunk.length) {
+          cardsEl.insertAdjacentHTML("beforeend", chunk.map((it, i) => buildCardHtml(it, start + i)).join(""));
+        }
+
+        document.getElementById("resultCount").textContent = `총 ${FILTERED.length.toLocaleString()}건 중 ${SHOWN.toLocaleString()}건 표시`;
+        const wrap = document.getElementById("loadMoreWrap");
+        if (SHOWN < FILTERED.length) {
+          wrap.textContent = `아래로 스크롤하면 자동으로 이어서 불러옵니다 (남은 ${(FILTERED.length - SHOWN).toLocaleString()}건)`;
+        } else if (FILTERED.length > 0) {
+          wrap.textContent = `모든 공고를 불러왔습니다 (총 ${FILTERED.length.toLocaleString()}건)`;
+        } else {
+          wrap.textContent = "";
+        }
+      } finally {
+        _appending = false;
+      }
+    }
+
+    function checkInfiniteScroll() {
+      const topBtn = document.getElementById("scrollTopBtn");
+      if (topBtn) topBtn.classList.toggle("show", window.scrollY > 600);
+      if (SHOWN < FILTERED.length && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 900) {
+        renderList(true);
+      }
+    }
+    window.addEventListener("scroll", checkInfiniteScroll, { passive: true });
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting) && SHOWN < FILTERED.length) {
+          renderList(true);
+        }
+      }, { rootMargin: "900px 0px" });
+      io.observe(document.getElementById("loadMoreWrap"));
     }
 
     function openModal(idx) {

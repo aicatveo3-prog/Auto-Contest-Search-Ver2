@@ -1364,112 +1364,143 @@
         </tbody></table>` : `<div class="empty" style="border:none">수집 실행 기록이 아직 없습니다.</div>`;
     }
 
+    let isLoadingMore = false;
+    let hasMoreContests = false;
     async function loadContests(append = false) {
+      if (append && (isLoadingMore || !hasMoreContests)) return;
+      isLoadingMore = true;
       if (!append) {
         currentOffset = 0;
         currentItems = [];
       }
-      const params = new URLSearchParams({
-        q: document.getElementById("qInput").value,
-        source: document.getElementById("sourceSelect").value,
-        category: activeCategory,
-        ai_policy: activeAiPolicy,
-        sort: document.getElementById("sortSelect").value,
-        only_open: document.getElementById("openOnly").checked,
-        only_deep: document.getElementById("deepOnly").checked,
-        min_days: minDaysVal,
-        offset: currentOffset,
-        limit: PAGE_SIZE,
-      });
-      const res = await fetch("/api/contests?" + params.toString());
-      const data = await res.json();
-      const newItems = data.items || [];
-      currentTotal = data.total || 0;
-      currentItems = append ? currentItems.concat(newItems) : newItems;
-      currentOffset = currentItems.length;
+      try {
+        const params = new URLSearchParams({
+          q: document.getElementById("qInput").value,
+          source: document.getElementById("sourceSelect").value,
+          category: activeCategory,
+          ai_policy: activeAiPolicy,
+          sort: document.getElementById("sortSelect").value,
+          only_open: document.getElementById("openOnly").checked,
+          only_deep: document.getElementById("deepOnly").checked,
+          min_days: minDaysVal,
+          offset: currentOffset,
+          limit: PAGE_SIZE,
+        });
+        const res = await fetch("/api/contests?" + params.toString());
+        const data = await res.json();
+        const newItems = data.items || [];
+        const startIdx = append ? currentItems.length : 0;
+        currentTotal = data.total || 0;
+        currentItems = append ? currentItems.concat(newItems) : newItems;
+        currentOffset = currentItems.length;
+        hasMoreContests = Boolean(data.has_more);
 
-      document.getElementById("resultCount").textContent = `총 ${currentTotal.toLocaleString()}건 중 ${currentItems.length.toLocaleString()}건 표시`;
+        document.getElementById("resultCount").textContent = `총 ${currentTotal.toLocaleString()}건 중 ${currentItems.length.toLocaleString()}건 표시`;
 
-      const wrap = document.getElementById("loadMoreWrap");
-      const moreBtn = document.getElementById("loadMoreBtn");
-      if (data.has_more) {
-        wrap.style.display = "block";
-        moreBtn.textContent = `더 보기 (남은 ${(currentTotal - currentItems.length).toLocaleString()}건)`;
-      } else {
-        wrap.style.display = "none";
-      }
-
-      const el = document.getElementById("cards");
-      if (!currentItems.length) {
-        el.innerHTML = `<div class="empty">조건에 맞는 공모전이 없습니다.<br/>검색어를 지우거나 우측 상단의 <strong>AI 수집 실행</strong>을 눌러보세요.</div>`;
-        return;
-      }
-
-      function renderCardPrizeHtml(it) {
-        const tiers = Array.isArray(it.prize_breakdown) ? it.prize_breakdown.filter(p => p && (p.rank || p.amount)) : [];
-        if (tiers.length) {
-          const shown = tiers.slice(0, 4);
-          const chips = shown.map(p => {
-            const rank = String(p.rank || "").trim();
-            const amt = String(p.amount || "").trim();
-            const note = String(p.note || "").trim();
-            const shortNote = (note && note.length <= 12 && !amt.includes(note)) ? ` (${note})` : "";
-            return `<span class="prize-tier-chip">${rank ? `<span>${esc(rank)}</span>` : ""}<strong>${esc(amt || note)}</strong>${shortNote ? `<span>${esc(shortNote)}</span>` : ""}</span>`;
-          }).join("");
-          const extra = tiers.length > 4 ? `<span class="prize-tier-more">+${tiers.length - 4}개 등급</span>` : "";
-          return `<div class="prize-tier-list">${chips}${extra}</div>`;
+        const wrap = document.getElementById("loadMoreWrap");
+        if (hasMoreContests) {
+          wrap.style.display = "block";
+          wrap.innerHTML = `<span style="font-size:13px;color:var(--ink-muted);">아래로 스크롤하면 자동으로 이어서 불러옵니다 (남은 ${(currentTotal - currentItems.length).toLocaleString()}건)</span>`;
+        } else if (currentItems.length > 0) {
+          wrap.style.display = "block";
+          wrap.innerHTML = `<span style="font-size:13px;color:var(--ink-muted);">모든 공고를 불러왔습니다 (총 ${currentTotal.toLocaleString()}건)</span>`;
+        } else {
+          wrap.style.display = "none";
         }
-        if (it.prize_summary) {
-          return `<span class="spec-val spec-val-clamp">${esc(it.prize_summary)}</span>`;
-        }
-        return `<span class="spec-val spec-val-muted">상세 공고문 확인</span>`;
-      }
 
-      el.innerHTML = currentItems.map((it, idx) => {
-        const leadSummary = (it.summary_3lines && it.summary_3lines[0]) ? it.summary_3lines[0] : "";
-        const descText = it.card_description || leadSummary || "";
-        const eligText = it.eligibility_detail || (it.target_audience || []).join(", ") || "제한없음";
-        const makeText = it.deliverable_detail || leadSummary || "공식 공고 요강 확인";
-        return `
-        <article class="card" onclick="openModal(${idx})">
-          <div class="card-head">
-            <span class="source-label"><span class="source-dot"></span>${esc(it.primary_source_name)}</span>
-            ${ddayPill(it)}
-          </div>
-          <h3 class="card-title">${esc(it.title)}</h3>
-          <div class="card-org">${esc(it.organizer)}</div>
-          ${descText ? `<p class="card-desc">${esc(descText)}</p>` : ""}
-          <div class="card-specs">
-            <div class="spec-row">
-              <span class="spec-key spec-key-make">제작</span>
-              <div class="spec-val spec-val-clamp">${esc(makeText)}</div>
+        const el = document.getElementById("cards");
+        if (!currentItems.length) {
+          el.innerHTML = `<div class="empty">조건에 맞는 공모전이 없습니다.<br/>검색어를 지우거나 우측 상단의 <strong>AI 수집 실행</strong>을 눌러보세요.</div>`;
+          return;
+        }
+
+        function renderCardPrizeHtml(it) {
+          const tiers = Array.isArray(it.prize_breakdown) ? it.prize_breakdown.filter(p => p && (p.rank || p.amount)) : [];
+          if (tiers.length) {
+            const shown = tiers.slice(0, 4);
+            const chips = shown.map(p => {
+              const rank = String(p.rank || "").trim();
+              const amt = String(p.amount || "").trim();
+              const note = String(p.note || "").trim();
+              const shortNote = (note && note.length <= 12 && !amt.includes(note)) ? ` (${note})` : "";
+              return `<span class="prize-tier-chip">${rank ? `<span>${esc(rank)}</span>` : ""}<strong>${esc(amt || note)}</strong>${shortNote ? `<span>${esc(shortNote)}</span>` : ""}</span>`;
+            }).join("");
+            const extra = tiers.length > 4 ? `<span class="prize-tier-more">+${tiers.length - 4}개 등급</span>` : "";
+            return `<div class="prize-tier-list">${chips}${extra}</div>`;
+          }
+          if (it.prize_summary) {
+            return `<span class="spec-val spec-val-clamp">${esc(it.prize_summary)}</span>`;
+          }
+          return `<span class="spec-val spec-val-muted">상세 공고문 확인</span>`;
+        }
+
+        const chunkHtml = newItems.map((it, i) => {
+          const idx = startIdx + i;
+          const leadSummary = (it.summary_3lines && it.summary_3lines[0]) ? it.summary_3lines[0] : "";
+          const descText = it.card_description || leadSummary || "";
+          const eligText = it.eligibility_detail || (it.target_audience || []).join(", ") || "제한없음";
+          const makeText = it.deliverable_detail || leadSummary || "공식 공고 요강 확인";
+          return `
+          <article class="card" onclick="openModal(${idx})">
+            <div class="card-head">
+              <span class="source-label"><span class="source-dot"></span>${esc(it.primary_source_name)}</span>
+              ${ddayPill(it)}
             </div>
-            <div class="spec-row">
-              <span class="spec-key spec-key-prize">상금</span>
-              <div class="spec-val">${renderCardPrizeHtml(it)}</div>
+            <h3 class="card-title">${esc(it.title)}</h3>
+            <div class="card-org">${esc(it.organizer)}</div>
+            ${descText ? `<p class="card-desc">${esc(descText)}</p>` : ""}
+            <div class="card-specs">
+              <div class="spec-row">
+                <span class="spec-key spec-key-make">제작</span>
+                <div class="spec-val spec-val-clamp">${esc(makeText)}</div>
+              </div>
+              <div class="spec-row">
+                <span class="spec-key spec-key-prize">상금</span>
+                <div class="spec-val">${renderCardPrizeHtml(it)}</div>
+              </div>
+              <div class="spec-row">
+                <span class="spec-key spec-key-elig">자격</span>
+                <div class="spec-val spec-val-clamp">${esc(eligText)}</div>
+              </div>
             </div>
-            <div class="spec-row">
-              <span class="spec-key spec-key-elig">자격</span>
-              <div class="spec-val spec-val-clamp">${esc(eligText)}</div>
+            <div class="card-pills">
+              ${aiPolicyBadge(it.ai_policy)}
+              ${it.deep_detail ? `<span class="deep-badge">문서 심층분석됨</span>` : ""}
+              ${(it.categories || []).slice(0, 2).map(c => `<span class="cat-pill">${esc(c)}</span>`).join("")}
             </div>
-          </div>
-          <div class="card-pills">
-            ${aiPolicyBadge(it.ai_policy)}
-            ${it.deep_detail ? `<span class="deep-badge">문서 심층분석됨</span>` : ""}
-            ${(it.categories || []).slice(0, 2).map(c => `<span class="cat-pill">${esc(c)}</span>`).join("")}
-          </div>
-          <div class="card-foot">
-            <span class="deadline-text">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-              ${esc(it.deadline_date || (it.is_rolling ? "상시모집" : "일정 확인"))}
-            </span>
-            <span class="card-link-hint">상세 보기 →</span>
-          </div>
-        </article>`;
-      }).join("");
+            <div class="card-foot">
+              <span class="deadline-text">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                ${esc(it.deadline_date || (it.is_rolling ? "상시모집" : "일정 확인"))}
+              </span>
+              <span class="card-link-hint">상세 보기 →</span>
+            </div>
+          </article>`;
+        }).join("");
+
+        if (append) el.insertAdjacentHTML("beforeend", chunkHtml);
+        else el.innerHTML = chunkHtml;
+      } finally {
+        isLoadingMore = false;
+      }
     }
     function loadMoreContests() {
       loadContests(true);
+    }
+    window.addEventListener("scroll", () => {
+      if (hasMoreContests && !isLoadingMore && !document.getElementById("viewExplore").classList.contains("hidden")) {
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 900) {
+          loadContests(true);
+        }
+      }
+    }, { passive: true });
+    if ("IntersectionObserver" in window) {
+      const _io = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting) && hasMoreContests && !isLoadingMore) {
+          loadContests(true);
+        }
+      }, { rootMargin: "900px 0px" });
+      _io.observe(document.getElementById("loadMoreWrap"));
     }
 
     async function triggerCollect() {
