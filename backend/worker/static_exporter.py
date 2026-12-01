@@ -8,9 +8,17 @@ from typing import Any, Dict, List, Optional
 
 from backend.config import AUTO_GIT_PUSH, BASE_DIR
 from backend.database import get_conn, init_db
+from backend.worker.pipeline import load_sources_config
 
 DOCS_DIR = BASE_DIR / "docs"
 FRONTEND_INDEX = BASE_DIR / "frontend" / "index.html"
+
+SOURCE_GROUPS = [
+    ("공공 · 창업 · 지원", ["kstartup", "bizinfo", "sotong", "culture", "kocca", "seoul_mediahub", "seoul_project", "scas", "datagokr"]),
+    ("IT · AI · 해커톤", ["hola", "onoffmix", "devpost", "dacon", "eventus", "kaggle"]),
+    ("디자인 · 크리에이티브", ["loud", "jungle"]),
+    ("종합 공모전 포털", ["wevity", "thinkyou", "contestkorea", "linkareer", "spectory", "campuspick", "detizen", "thinkcontest"]),
+]
 
 
 def _calc_dday(deadline_str: Optional[str], is_rolling: bool) -> Optional[int]:
@@ -160,6 +168,70 @@ def _build_static_html() -> str:
       height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
+
+    /* Top Slim Clickable Sources Strip + Expandable 4-Group Directory */
+    .source-bar-wrap {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .source-bar-inner {
+      max-width: 1200px; margin: 0 auto; padding: 8px 18px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .source-bar-title {
+      font-size: 11.5px; font-weight: 800; color: var(--accent);
+      background: var(--accent-soft); border: 1px solid var(--accent-border);
+      padding: 3px 9px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+    }
+    .source-strip {
+      flex: 1; display: flex; align-items: center; gap: 6px;
+      overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+      padding: 1px 0;
+    }
+    .source-strip::-webkit-scrollbar { display: none; }
+    .src-link-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-subtle); color: var(--ink-secondary);
+      font-size: 11.5px; font-weight: 600; text-decoration: none; white-space: nowrap; flex-shrink: 0;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .src-link-pill:hover {
+      border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
+    }
+    .src-link-pill .cnt { font-size: 10.5px; color: var(--ink-muted); font-weight: 700; }
+    .src-link-pill:hover .cnt { color: var(--accent); }
+    .src-expand-btn {
+      height: 27px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .src-expand-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .source-drawer {
+      display: none; border-top: 1px solid var(--border); background: var(--bg);
+    }
+    .source-drawer.open { display: block; }
+    .source-drawer-inner {
+      max-width: 1200px; margin: 0 auto; padding: 16px 18px 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px;
+    }
+    .src-group-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    }
+    .src-group-head {
+      font-size: 12px; font-weight: 800; color: var(--ink); margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .src-group-head span { font-size: 11px; color: var(--ink-muted); font-weight: 600; }
+    .src-group-list { display: flex; flex-direction: column; gap: 5px; }
+    .src-dir-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 5px 8px; border-radius: 8px; text-decoration: none;
+      color: var(--ink-secondary); font-size: 12.5px; font-weight: 600;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .src-dir-item:hover { background: var(--accent-soft); color: var(--accent); }
+    .src-dir-meta { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
+    .src-dir-item:hover .src-dir-meta { color: var(--accent); }
     main { max-width: 1200px; margin: 0 auto; padding: 18px 18px 64px; }
     .hero {
       display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
@@ -422,6 +494,17 @@ def _build_static_html() -> str:
       </div>
     </div>
   </header>
+
+  <section class="source-bar-wrap" aria-label="수집 출처 사이트 목록">
+    <div class="source-bar-inner">
+      <span class="source-bar-title" id="sourceBarTitle">수집 출처</span>
+      <div class="source-strip" id="sourceStrip"></div>
+      <button type="button" class="src-expand-btn" id="sourceExpandBtn" onclick="toggleSourceDrawer()">전체 펼치기 ▾</button>
+    </div>
+    <div class="source-drawer" id="sourceDrawer">
+      <div class="source-drawer-inner" id="sourceDrawerGrid"></div>
+    </div>
+  </section>
 
   <main>
     <section class="hero">
@@ -689,6 +772,50 @@ def _build_static_html() -> str:
     function closeModal() { document.getElementById("backdrop").classList.remove("open"); }
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
+    function toggleSourceDrawer() {
+      const dr = document.getElementById("sourceDrawer");
+      const btn = document.getElementById("sourceExpandBtn");
+      const open = dr.classList.toggle("open");
+      btn.textContent = open ? "접기 ▴" : "전체 펼치기 ▾";
+    }
+
+    function renderSourceDirectory(dirGroups) {
+      const groups = Array.isArray(dirGroups) ? dirGroups : [];
+      const flat = groups.flatMap(g => g.items || []);
+      const titleEl = document.getElementById("sourceBarTitle");
+      if (titleEl) titleEl.textContent = `수집 출처 ${flat.length}곳`;
+
+      const sorted = [...flat].sort((a, b) => (b.count || 0) - (a.count || 0));
+      const strip = document.getElementById("sourceStrip");
+      if (strip) {
+        strip.innerHTML = sorted.map(s => {
+          const shortName = String(s.name || "").replace(/\s*\([^)]*\)/g, "").trim() || s.name;
+          return `<a class="src-link-pill" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.name)} 공식 페이지 열기">${esc(shortName)}${s.count ? ` <span class="cnt">${s.count}</span>` : ""} ↗</a>`;
+        }).join("");
+        strip.addEventListener("wheel", e => {
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            strip.scrollLeft += e.deltaY;
+            e.preventDefault();
+          }
+        }, { passive: false });
+      }
+
+      const grid = document.getElementById("sourceDrawerGrid");
+      if (grid) {
+        grid.innerHTML = groups.map(g => `
+          <div class="src-group-box">
+            <div class="src-group-head">${esc(g.group)}<span>${(g.items || []).length}곳</span></div>
+            <div class="src-group-list">
+              ${(g.items || []).map(s => `
+                <a class="src-dir-item" href="${esc(s.url)}" target="_blank" rel="noopener">
+                  <span>${esc(s.name)}</span>
+                  <span class="src-dir-meta">${s.count ? `${s.count}건` : "연동"} ↗</span>
+                </a>`).join("")}
+            </div>
+          </div>`).join("");
+      }
+    }
+
     function renderTodayBanner(st) {
       const el = document.getElementById("todayBanner");
       if (!el) return;
@@ -755,6 +882,7 @@ def _build_static_html() -> str:
       document.getElementById("updatedAt").textContent = "업데이트: " + (data.generated_at || "").replace("T", " ").slice(0, 16);
       const st = data.stats || {};
       const openLive = ALL.filter(it => it.is_rolling || it.dday === null || it.dday >= 0).length;
+      renderSourceDirectory(st.sources_directory || []);
       renderTodayBanner(st);
       document.getElementById("heroStats").innerHTML = `
         <span>전체 공고<strong>${(st.total_contests || ALL.length).toLocaleString()}</strong></span>
@@ -819,6 +947,32 @@ def export_static_site(today_new_ids: Optional[List[int]] = None) -> Dict[str, A
             pass
     last_collected_date = last_collected_at[:10] if len(last_collected_at) >= 10 else ""
 
+    count_map = {s["source_id"]: s["count"] for s in by_source}
+    cfg_map = {s["id"]: s for s in load_sources_config()}
+    sources_directory = []
+    seen_sids = set()
+    for gname, sids in SOURCE_GROUPS:
+        gitems = []
+        for sid in sids:
+            if sid in cfg_map:
+                seen_sids.add(sid)
+                sc = cfg_map[sid]
+                gitems.append({
+                    "id": sid,
+                    "name": sc.get("name", sid),
+                    "url": sc.get("url", ""),
+                    "count": int(count_map.get(sid, 0)),
+                })
+        if gitems:
+            gitems.sort(key=lambda x: x["count"], reverse=True)
+            sources_directory.append({"group": gname, "items": gitems})
+    leftover = [
+        {"id": sid, "name": sc.get("name", sid), "url": sc.get("url", ""), "count": int(count_map.get(sid, 0))}
+        for sid, sc in cfg_map.items() if sid not in seen_sids
+    ]
+    if leftover:
+        sources_directory.append({"group": "기타 출처", "items": leftover})
+
     items = [_row_to_static_item(r, new_set) for r in rows]
     open_cnt = sum(1 for it in items if it["is_rolling"] or it["dday"] is None or it["dday"] >= 0)
 
@@ -832,6 +986,7 @@ def export_static_site(today_new_ids: Optional[List[int]] = None) -> Dict[str, A
             "last_collected_date": last_collected_date,
             "ai_policy_counts": ai_counts,
             "by_source": by_source,
+            "sources_directory": sources_directory,
         },
         "items": items,
     }
