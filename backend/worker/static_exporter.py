@@ -171,31 +171,93 @@ def _build_static_html() -> str:
     .hero-stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink-muted); margin-bottom: 0; }
     .hero-stats strong { color: var(--ink); font-weight: 800; margin-left: 4px; }
 
+    @keyframes statusPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      60% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+    }
+    @keyframes statusPulseWarn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      60% { box-shadow: 0 0 0 7px rgba(245, 158, 11, 0); }
+    }
     .today-card {
-      display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
-      padding: 12px 16px; border-radius: 14px;
-      border: 1.5px solid var(--border); background: var(--surface); flex-shrink: 0;
+      display: flex; align-items: center; gap: 14px;
+      padding: 11px 16px 11px 11px; border-radius: 16px;
+      border: 2px solid var(--border); background: var(--surface);
+      flex-shrink: 0; position: relative;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
     .today-card.is-done {
-      border-color: rgba(16, 185, 129, 0.5);
-      background: linear-gradient(135deg, var(--open-bg) 0%, var(--surface) 72%);
+      border-color: #10b981;
+      background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);
+      box-shadow: 0 10px 26px -8px rgba(16, 185, 129, 0.28), 0 2px 6px rgba(15, 23, 42, 0.04);
     }
     .today-card.is-pending {
-      border-color: rgba(245, 158, 11, 0.55);
-      background: linear-gradient(135deg, var(--prize-bg) 0%, var(--surface) 72%);
+      border-color: #f59e0b;
+      background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
+      box-shadow: 0 10px 26px -8px rgba(245, 158, 11, 0.3), 0 2px 6px rgba(15, 23, 42, 0.04);
     }
-    .today-top-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .today-date-big { font-size: 17px; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); white-space: nowrap; }
-    .today-status-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; white-space: nowrap;
+    [data-theme="dark"] .today-card.is-done {
+      background: linear-gradient(135deg, #0f1f1c 0%, #0b2921 100%);
+      border-color: rgba(52, 211, 153, 0.65);
+      box-shadow: 0 10px 28px -8px rgba(16, 185, 129, 0.32);
     }
-    .today-status-pill.done { background: #10b981; color: #ffffff; }
-    .today-status-pill.pending { background: #f59e0b; color: #ffffff; }
-    .today-dot { width: 7px; height: 7px; border-radius: 50%; background: #ffffff; }
-    .today-meta { font-size: 12px; color: var(--ink-secondary); }
-    .today-meta strong { color: var(--ink); font-weight: 700; }
-    @media (max-width: 720px) { .today-card { align-items: flex-start; width: 100%; } }
+    [data-theme="dark"] .today-card.is-pending {
+      background: linear-gradient(135deg, #1f190f 0%, #2b1d0b 100%);
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 10px 28px -8px rgba(245, 158, 11, 0.3);
+    }
+    .today-cal {
+      width: 62px; min-height: 68px; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 6px 4px; color: #ffffff; flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+    .today-card.is-done .today-cal {
+      background: linear-gradient(155deg, #10b981 0%, #047857 100%);
+    }
+    .today-card.is-pending .today-cal {
+      background: linear-gradient(155deg, #f59e0b 0%, #d97706 100%);
+    }
+    .today-cal-ym { font-size: 10px; font-weight: 700; opacity: 0.88; letter-spacing: 0.02em; line-height: 1; }
+    .today-cal-day { font-size: 25px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.08; margin: 2px 0 1px; }
+    .today-cal-wd { font-size: 10.5px; font-weight: 700; opacity: 0.92; line-height: 1; }
+    .today-info { display: flex; flex-direction: column; gap: 4px; min-width: 178px; }
+    .today-eyebrow {
+      font-size: 11px; font-weight: 700; color: var(--ink-muted); letter-spacing: -0.01em;
+    }
+    .today-headline {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 18px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.2; white-space: nowrap;
+    }
+    .today-card.is-done .today-headline { color: #047857; }
+    .today-card.is-pending .today-headline { color: #b45309; }
+    [data-theme="dark"] .today-card.is-done .today-headline { color: #34d399; }
+    [data-theme="dark"] .today-card.is-pending .today-headline { color: #fbbf24; }
+    .today-pulse-dot {
+      width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+    }
+    .today-card.is-done .today-pulse-dot {
+      background: #10b981; animation: statusPulse 2.2s infinite;
+    }
+    .today-card.is-pending .today-pulse-dot {
+      background: #f59e0b; animation: statusPulseWarn 2.2s infinite;
+    }
+    .today-subrow {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      font-size: 12px; color: var(--ink-secondary); font-weight: 600; margin-top: 1px;
+    }
+    .today-new-chip {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800; cursor: pointer; border: none;
+      background: #059669; color: #ffffff; transition: opacity 0.15s ease;
+    }
+    .today-new-chip:hover { opacity: 0.88; }
+    .today-pending-chip {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: rgba(245,158,11,0.16); color: #b45309;
+    }
+    [data-theme="dark"] .today-pending-chip { color: #fcd34d; }
+    @media (max-width: 720px) { .today-card { width: 100%; } }
 
     .toolbar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
@@ -581,6 +643,15 @@ def _build_static_html() -> str:
     function closeModal() { document.getElementById("backdrop").classList.remove("open"); }
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
+    function focusTodayNew() {
+      const cb = document.getElementById("newOnly");
+      if (cb) {
+        cb.checked = !cb.checked;
+        if (cb.checked && minDaysVal > 0) setMinDays(0);
+        else renderList(false);
+      }
+    }
+
     function renderTodayBanner(st) {
       const el = document.getElementById("todayBanner");
       if (!el) return;
@@ -590,11 +661,11 @@ def _build_static_html() -> str:
       const dd = String(now.getDate()).padStart(2, "0");
       const todayIso = `${yyyy}-${mm}-${dd}`;
       const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
-      const dateLabel = `${yyyy}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${weekdays[now.getDay()]})`;
 
       const lastAt = (st.last_collected_at || "").trim();
       const lastDate = (st.last_collected_date || lastAt.slice(0, 10) || "").trim();
       const collectedToday = Boolean(lastDate && lastDate === todayIso);
+      const lastTime = lastAt ? lastAt.replace("T", " ").slice(11, 16) : "";
       const lastNice = lastAt ? lastAt.replace("T", " ").slice(0, 16) : "기록 없음";
 
       let diffNote = "";
@@ -602,20 +673,29 @@ def _build_static_html() -> str:
         const d1 = new Date(todayIso + "T00:00:00");
         const d2 = new Date(lastDate + "T00:00:00");
         const daysAgo = Math.round((d1 - d2) / 86400000);
-        if (daysAgo > 0) diffNote = ` (${daysAgo}일 전)`;
+        if (daysAgo > 0) diffNote = `${daysAgo}일 전`;
       }
 
+      const newCnt = st.today_new_count || 0;
       el.className = `today-card ${collectedToday ? "is-done" : "is-pending"}`;
       el.innerHTML = `
-        <div class="today-top-row">
-          <div class="today-date-big">${yyyy}.${mm}.${dd} (${weekdays[now.getDay()]})</div>
-          <span class="today-status-pill ${collectedToday ? "done" : "pending"}">
-            <span class="today-dot"></span>
-            ${collectedToday ? "오늘 수집 완료" : "오늘 미수집"}
-          </span>
+        <div class="today-cal">
+          <span class="today-cal-ym">${yyyy}.${mm}</span>
+          <span class="today-cal-day">${dd}</span>
+          <span class="today-cal-wd">${weekdays[now.getDay()]}요일</span>
         </div>
-        <div class="today-meta">
-          마지막 수집 <strong>${esc(lastNice)}</strong>${esc(diffNote)}${collectedToday ? ` · 신규 <strong>${st.today_new_count || 0}건</strong>` : ""}
+        <div class="today-info">
+          <span class="today-eyebrow">오늘 기준 자동 수집 현황</span>
+          <div class="today-headline">
+            <span class="today-pulse-dot"></span>
+            ${collectedToday ? "오늘 수집 완료" : "오늘 아직 미수집"}
+          </div>
+          <div class="today-subrow">
+            ${collectedToday
+              ? `<span>${esc(lastTime || lastNice)} 업데이트</span><button type="button" class="today-new-chip" onclick="focusTodayNew()" title="클릭하면 오늘 신규 공고만 모아봅니다">+${newCnt} 신규 보기</button>`
+              : `<span>마지막 ${esc(lastNice)}</span>${diffNote ? `<span class="today-pending-chip">${esc(diffNote)}</span>` : ""}`
+            }
+          </div>
         </div>
       `;
     }
