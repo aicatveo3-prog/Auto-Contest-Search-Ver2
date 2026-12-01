@@ -169,8 +169,10 @@ def run_daily(
             _log(f"25개 소스 신규 공고 수집 및 DeepSeek V4.1 1차 정제 시작 (소스당 최대 {max_items_per_source}건)...", log_file)
             collect_summary = run_collection_pipeline(
                 max_items_per_source=max_items_per_source,
+                fetch_details=False,
                 process_with_llm=True,
-                deep_analyze=False,  # Handled in bulk DeepSeek V4.1 pass below for speed & card specs
+                batch_size=5,
+                llm_workers=4,
             )
             _log(
                 f"수집 완료: raw_fetched={collect_summary.get('total_fetched', 0)}, "
