@@ -10,7 +10,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, List
 
-from backend.config import BASE_DIR, DATA_DIR, SITE_PUBLIC_URL
+from backend.config import BASE_DIR, DATA_DIR, KAKAO_AI_POLICY_FILTER, SITE_PUBLIC_URL
 from backend.database import get_conn, init_db
 from backend.worker.bulk_deepseek_deep_analyzer import run_bulk_deepseek_analysis
 from backend.worker.pipeline import run_collection_pipeline
@@ -216,17 +216,34 @@ def run_daily(
             git_info = git_publish_docs(f"chore: daily contest update {today_s} (+{len(new_ids)} new)")
             _log(f"GitHub Pages 배포 결과: {json.dumps(git_info, ensure_ascii=False)}", log_file)
 
-        # 7. Send KakaoTalk 'Send to Me' notification
-        new_items = _fetch_contests_by_ids(new_ids)
+        # 7. Send KakaoTalk 'Send to Me' notification (filtered by KAKAO_AI_POLICY_FILTER)
+        all_new_items = _fetch_contests_by_ids(new_ids)
+        policy_filter = (KAKAO_AI_POLICY_FILTER or "required").lower()
+        if policy_filter == "required":
+            notify_items = [it for it in all_new_items if (it.get("ai_policy") or "").lower() == "required"]
+            filter_label = "AI필수"
+        elif policy_filter == "usable":
+            notify_items = [it for it in all_new_items if (it.get("ai_policy") or "").lower() in ("required", "allowed")]
+            filter_label = "AI가능"
+        else:
+            notify_items = all_new_items
+            filter_label = ""
+
+        _log(
+            f"카톡 알림 필터({policy_filter}): 전체 신규 {len(all_new_items)}건 중 발송 대상 {len(notify_items)}건",
+            log_file,
+        )
         kakao_info: Dict[str, Any] = {"ok": True, "skipped": True}
         if not skip_kakao:
             try:
                 kakao_info = send_daily_contest_notification(
-                    new_items=new_items,
+                    new_items=notify_items,
                     total_active=len(after_ids),
                     run_date=today_s,
                     url=SITE_PUBLIC_URL,
                     dry_run=dry_run,
+                    filter_label=filter_label,
+                    total_new_before_filter=len(all_new_items),
                 )
                 _log(
                     f"카카오톡 알림 완료 (dry_run={dry_run}, sent={kakao_info.get('sent_count', 0)}통)",

@@ -168,23 +168,28 @@ def format_daily_messages(
     total_active: int = 0,
     run_date: Optional[str] = None,
     max_messages: int = 4,
+    filter_label: str = "",
+    total_new_before_filter: Optional[int] = None,
 ) -> List[str]:
     """
     Format PC-Kakao-safe plain-text messages (no emoji breakage; clean [태그] format).
     Automatically splits into <=195-char chunks to obey KakaoTalk's 200-char limit.
     """
     today_s = run_date or date.today().isoformat()
+    prefix = f"{filter_label} " if filter_label else ""
     if not new_items:
+        extra = (
+            f"오늘 전체 신규 {total_new_before_filter}건 / 누적 {total_active:,}건"
+            if total_new_before_filter is not None
+            else f"현재 전체 {total_active:,}건 관리 중"
+        )
         msg = (
             f"[공모전 레이더] {today_s}\n"
-            f"오늘 체크 완료! 신규 0건\n"
-            f"(현재 전체 {total_active:,}건 관리 중)\n"
-            f"새 공모전이 올라오면 바로 알려드릴게요."
+            f"오늘 체크 완료! {prefix}신규 0건\n"
+            f"({extra})\n"
+            f"새 {prefix}공모전이 올라오면 바로 알려드릴게요."
         )
         return [msg[:MAX_TEXT_LEN]]
-
-    # Count AI usable highlights
-    ai_usable = sum(1 for x in new_items if (x.get("ai_policy") or "") in ("required", "allowed"))
 
     lines: List[str] = []
     for idx, it in enumerate(new_items, 1):
@@ -208,9 +213,9 @@ def format_daily_messages(
             parts.append("  " + " / ".join(sub))
         lines.append("\n".join(parts))
 
-    header = f"[공모전 레이더] {today_s} 신규 {len(new_items)}건"
-    if ai_usable:
-        header += f" (AI가능 {ai_usable}건)"
+    header = f"[공모전 레이더] {today_s} {prefix}신규 {len(new_items)}건"
+    if total_new_before_filter is not None and total_new_before_filter > len(new_items):
+        header += f" (전체 {total_new_before_filter}건 중)"
 
     messages: List[str] = []
     cur = header
@@ -236,7 +241,7 @@ def format_daily_messages(
 
     remaining = len(new_items) - included_count
     if remaining > 0 and messages:
-        tail = f"\n...외 신규 {remaining}건은 사이트에서 확인"
+        tail = f"\n...외 {prefix}신규 {remaining}건은 사이트에서 확인"
         if len(messages[-1]) + len(tail) <= MAX_TEXT_LEN:
             messages[-1] = messages[-1] + tail
         else:
@@ -251,8 +256,16 @@ def send_daily_contest_notification(
     run_date: Optional[str] = None,
     url: Optional[str] = None,
     dry_run: bool = False,
+    filter_label: str = "",
+    total_new_before_filter: Optional[int] = None,
 ) -> Dict[str, Any]:
-    messages = format_daily_messages(new_items=new_items, total_active=total_active, run_date=run_date)
+    messages = format_daily_messages(
+        new_items=new_items,
+        total_active=total_active,
+        run_date=run_date,
+        filter_label=filter_label,
+        total_new_before_filter=total_new_before_filter,
+    )
     if dry_run:
         return {"ok": True, "dry_run": True, "sent_count": 0, "messages": messages}
 

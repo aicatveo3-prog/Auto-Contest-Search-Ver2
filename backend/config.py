@@ -32,6 +32,7 @@ KAKAO_REDIRECT_URI = os.getenv("KAKAO_REDIRECT_URI", "http://localhost:5050/call
 KAKAO_TOKENS_PATH = BASE_DIR / os.getenv("KAKAO_TOKENS_PATH", "kakao_tokens.json").strip()
 SITE_PUBLIC_URL = os.getenv("SITE_PUBLIC_URL", "http://127.0.0.1:8000").strip()
 AUTO_GIT_PUSH = os.getenv("AUTO_GIT_PUSH", "true").strip().lower() in ("1", "true", "yes", "on")
+KAKAO_AI_POLICY_FILTER = os.getenv("KAKAO_AI_POLICY_FILTER", "required").strip().lower()  # required | usable | all
 
 HTTP_HEADERS = {
     "User-Agent": (
