@@ -146,12 +146,68 @@ def _short_prize(item: Dict[str, Any]) -> str:
     return ps[:28] if ps else ""
 
 
+SECTOR_PRIORITY = [
+    ("영상/콘텐츠", "영상/콘텐츠"),
+    ("디자인", "디자인"),
+    ("창업", "창업·서비스"),
+    ("정책/아이디어", "정책·아이디어"),
+    ("문학/예술", "문학·예술"),
+    ("건축/공간", "건축·공간"),
+    ("R&D", "R&D·지원"),
+    ("지원사업", "지원사업"),
+    ("AI/IT", "AI/IT·개발"),
+]
+
+
+def _primary_sector(item: Dict[str, Any]) -> str:
+    cats = item.get("categories") or []
+    if isinstance(cats, str):
+        try:
+            cats = json.loads(cats)
+        except Exception:
+            cats = []
+    cat_set = {str(c).strip() for c in cats if str(c).strip()}
+    for raw_cat, display_name in SECTOR_PRIORITY:
+        if raw_cat in cat_set:
+            return display_name
+    return "기타"
+
+
+def _compact_prizes(item: Dict[str, Any], max_len: int = 44) -> str:
+    pb = item.get("prize_breakdown") or []
+    if isinstance(pb, str):
+        try:
+            pb = json.loads(pb)
+        except Exception:
+            pb = []
+    if isinstance(pb, list) and pb:
+        parts = []
+        for p in pb[:3]:
+            if not isinstance(p, dict):
+                continue
+            rk = str(p.get("rank") or "").strip()
+            amt = str(p.get("amount") or "").strip()
+            if rk and amt:
+                piece = f"{rk} {amt}" if rk not in amt else amt
+            else:
+                piece = amt or rk
+            if piece:
+                parts.append(piece)
+        joined = " / ".join(parts)
+        if joined:
+            return joined if len(joined) <= max_len else joined[: max_len - 2] + ".."
+    ps = str(item.get("prize_summary") or "").strip()
+    if ps:
+        return ps if len(ps) <= max_len else ps[: max_len - 2] + ".."
+    return ""
+
+
 def _short_dday(item: Dict[str, Any]) -> str:
     if item.get("is_rolling"):
         return "상시"
     dl = (item.get("deadline_date") or "").strip()
     if not dl:
-        return "일정확인"
+        return ""
     try:
         diff = (datetime.strptime(dl[:10], "%Y-%m-%d").date() - date.today()).days
         if diff == 0:
@@ -160,20 +216,58 @@ def _short_dday(item: Dict[str, Any]) -> str:
             return f"D-{diff}"
         return "마감"
     except Exception:
-        return dl[:10]
+        return ""
+
+
+def _clean_source(name: str) -> str:
+    import re
+    return re.sub(r"\s*\([^)]*\)", "", str(name or "")).strip()
+
+
+def _format_contest_block(idx: int, it: Dict[str, Any], compact: bool = False) -> str:
+    title = str(it.get("title") or "").strip()
+    max_title = 28 if compact else 34
+    if len(title) > max_title:
+        title = title[: max_title - 2] + ".."
+    dday = _short_dday(it)
+    head = f"{idx}. {title}" + (f" ({dday})" if dday else "")
+
+    lines = [head]
+    deliv = str(it.get("deliverable_detail") or "").strip()
+    if deliv:
+        lim = 28 if compact else 36
+        if len(deliv) > lim:
+            deliv = deliv[: lim - 2] + ".."
+        lines.append(f"- 제작: {deliv}")
+
+    prize = _compact_prizes(it, max_len=34 if compact else 44)
+    if prize:
+        lines.append(f"- 상금: {prize}")
+
+    elig = str(it.get("eligibility_detail") or "").strip()
+    if not compact and elig:
+        if len(elig) > 30:
+            elig = elig[:28] + ".."
+        lines.append(f"- 자격: {elig}")
+
+    if len(lines) == 1:
+        src = _clean_source(it.get("primary_source_name", ""))
+        lines.append(f"- 출처: {src or '공식 사이트'} (상세 요강 확인)")
+
+    return "\n".join(lines)
 
 
 def format_daily_messages(
     new_items: List[Dict[str, Any]],
     total_active: int = 0,
     run_date: Optional[str] = None,
-    max_messages: int = 4,
+    max_messages: int = 6,
     filter_label: str = "",
     total_new_before_filter: Optional[int] = None,
 ) -> List[str]:
     """
-    Format PC-Kakao-safe plain-text messages (no emoji breakage; clean [태그] format).
-    Automatically splits into <=195-char chunks to obey KakaoTalk's 200-char limit.
+    Style A: Group new contests by sector (부문별 말풍선 1통씩 분리) with intuitive
+    제작 / 상금 / 자격 lines, strictly obeying KakaoTalk's 200-char limit (<=195 chars).
     """
     today_s = run_date or date.today().isoformat()
     prefix = f"{filter_label} " if filter_label else ""
@@ -191,57 +285,59 @@ def format_daily_messages(
         )
         return [msg[:MAX_TEXT_LEN]]
 
-    lines: List[str] = []
-    for idx, it in enumerate(new_items, 1):
-        tag = _ai_tag(it.get("ai_policy", ""))
-        title = str(it.get("title") or "").strip()
-        if len(title) > 30:
-            title = title[:29] + ".."
-        dday = _short_dday(it)
-        prize = _short_prize(it)
-        deliv = str(it.get("deliverable_detail") or "").strip()
-        if len(deliv) > 26:
-            deliv = deliv[:25] + ".."
+    # Group contests by primary sector preserving priority order
+    sector_order = [disp for _, disp in SECTOR_PRIORITY] + ["기타"]
+    grouped: Dict[str, List[Dict[str, Any]]] = {}
+    for it in new_items:
+        sec = _primary_sector(it)
+        grouped.setdefault(sec, []).append(it)
 
-        parts = [f"{idx}. {tag} {title} ({dday})"]
-        sub = []
-        if prize:
-            sub.append(f"상금:{prize}")
-        if deliv:
-            sub.append(f"제작:{deliv}")
-        if sub:
-            parts.append("  " + " / ".join(sub))
-        lines.append("\n".join(parts))
-
-    header = f"[공모전 레이더] {today_s} {prefix}신규 {len(new_items)}건"
-    if total_new_before_filter is not None and total_new_before_filter > len(new_items):
-        header += f" (전체 {total_new_before_filter}건 중)"
-
+    ordered_sectors = [s for s in sector_order if s in grouped]
     messages: List[str] = []
-    cur = header
-    included_count = 0
+    included_total = 0
+    tag_prefix = f"{filter_label} | " if filter_label else ""
 
-    for entry in lines:
-        candidate = f"{cur}\n{entry}"
-        if len(candidate) <= MAX_TEXT_LEN:
-            cur = candidate
-            included_count += 1
-        else:
-            if cur.strip():
-                messages.append(cur)
-            if len(messages) >= max_messages:
-                break
-            page_hdr = f"[공모전 레이더 {len(messages) + 1}]"
-            cand2 = f"{page_hdr}\n{entry}"
-            cur = cand2[:MAX_TEXT_LEN]
-            included_count += 1
+    for sec in ordered_sectors:
+        if len(messages) >= max_messages:
+            break
+        sec_items = grouped[sec]
+        compact = len(sec_items) >= 2
+        header = f"[{tag_prefix}{sec}] {today_s} ({len(sec_items)}건)"
+        cur = header
+        part_num = 1
 
-    if cur.strip() and len(messages) < max_messages:
-        messages.append(cur)
+        for idx, it in enumerate(sec_items, 1):
+            block = _format_contest_block(idx, it, compact=compact)
+            sep = "\n\n" if cur == header or cur.endswith(")") else "\n\n"
+            candidate = f"{cur}{sep}{block}"
+            if len(candidate) <= MAX_TEXT_LEN:
+                cur = candidate
+                included_total += 1
+            else:
+                # Try compact variant before splitting bubble
+                block_c = _format_contest_block(idx, it, compact=True)
+                cand_c = f"{cur}\n{block_c}"
+                if len(cand_c) <= MAX_TEXT_LEN:
+                    cur = cand_c
+                    included_total += 1
+                else:
+                    if cur != header:
+                        messages.append(cur)
+                    if len(messages) >= max_messages:
+                        cur = ""
+                        break
+                    part_num += 1
+                    sub_hdr = f"[{tag_prefix}{sec} {part_num}]"
+                    cand_new = f"{sub_hdr}\n\n{block_c}"
+                    cur = cand_new[:MAX_TEXT_LEN]
+                    included_total += 1
 
-    remaining = len(new_items) - included_count
+        if cur and len(messages) < max_messages:
+            messages.append(cur)
+
+    remaining = len(new_items) - included_total
     if remaining > 0 and messages:
-        tail = f"\n...외 {prefix}신규 {remaining}건은 사이트에서 확인"
+        tail = f"\n...외 {prefix}신규 {remaining}건은 사이트 확인"
         if len(messages[-1]) + len(tail) <= MAX_TEXT_LEN:
             messages[-1] = messages[-1] + tail
         else:

@@ -107,7 +107,7 @@ def _fetch_contests_by_ids(ids: List[int]) -> List[Dict[str, Any]]:
     with get_conn() as conn:
         rows = conn.execute(
             f"""
-            SELECT id, title, organizer, primary_source_name, deadline_date, is_rolling,
+            SELECT id, title, organizer, primary_source_name, categories_json, deadline_date, is_rolling,
                    prize_summary, prize_breakdown_json, eligibility_detail, deliverable_detail,
                    card_description, ai_policy, ai_policy_note, apply_url
             FROM contests
@@ -124,6 +124,7 @@ def _fetch_contests_by_ids(ids: List[int]) -> List[Dict[str, Any]]:
     for r in rows:
         d = dict(r)
         d["prize_breakdown"] = json.loads(d.get("prize_breakdown_json") or "[]")
+        d["categories"] = json.loads(d.get("categories_json") or "[]")
         out.append(d)
     return out
 
