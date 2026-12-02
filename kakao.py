@@ -173,6 +173,43 @@ def _primary_sector(item: Dict[str, Any]) -> str:
     return "기타"
 
 
+def _clean_title(title: str) -> str:
+    import re
+    t = str(title or "").strip()
+    # Remove redundant trailing English parenthetical if Korean title already precedes it
+    t = re.sub(r"\s*\([A-Za-z0-9\s\-:'&.,!+/]+\)\s*$", "", t).strip()
+    return t
+
+
+def _compact_krw(text: str) -> str:
+    import re
+    def _repl(m: re.Match) -> str:
+        num = int(m.group(1).replace(",", ""))
+        if num >= 10000 and num % 10000 == 0:
+            return f"{num // 10000:,}만원"
+        return m.group(0)
+    t = re.sub(r"(\d{1,3}(?:,\d{3})+)\s*원", _repl, str(text or ""))
+    t = t.replace("만 원", "만원")
+    return t
+
+
+def _trim_at_clause(text: str, max_len: int) -> str:
+    """Shorten at natural clause/word boundary without leaving awkward trailing '..'."""
+    t = " ".join(str(text or "").split()).strip()
+    if len(t) <= max_len:
+        return t
+    # Try cutting at natural Korean punctuation / delimiters first
+    for sep in [", ", " / ", " · ", " 및 ", " (", " - "]:
+        idx = t.rfind(sep, 0, max_len + 1)
+        if idx >= max_len // 2:
+            return t[:idx].strip(" ,·/-")
+    # Cut at last space
+    idx = t.rfind(" ", 0, max_len + 1)
+    if idx >= max_len // 2:
+        return t[:idx].strip(" ,·/-")
+    return t[:max_len].strip()
+
+
 def _compact_prizes(item: Dict[str, Any], max_len: int = 44) -> str:
     pb = item.get("prize_breakdown") or []
     if isinstance(pb, str):
@@ -186,7 +223,7 @@ def _compact_prizes(item: Dict[str, Any], max_len: int = 44) -> str:
             if not isinstance(p, dict):
                 continue
             rk = str(p.get("rank") or "").strip()
-            amt = str(p.get("amount") or "").strip()
+            amt = _compact_krw(str(p.get("amount") or "").strip())
             if rk and amt:
                 piece = f"{rk} {amt}" if rk not in amt else amt
             else:
@@ -195,10 +232,10 @@ def _compact_prizes(item: Dict[str, Any], max_len: int = 44) -> str:
                 parts.append(piece)
         joined = " / ".join(parts)
         if joined:
-            return joined if len(joined) <= max_len else joined[: max_len - 2] + ".."
-    ps = str(item.get("prize_summary") or "").strip()
+            return _trim_at_clause(joined, max_len)
+    ps = _compact_krw(str(item.get("prize_summary") or "").strip())
     if ps:
-        return ps if len(ps) <= max_len else ps[: max_len - 2] + ".."
+        return _trim_at_clause(ps, max_len)
     return ""
 
 
@@ -225,29 +262,21 @@ def _clean_source(name: str) -> str:
 
 
 def _format_contest_block(idx: int, it: Dict[str, Any], compact: bool = False) -> str:
-    title = str(it.get("title") or "").strip()
-    max_title = 28 if compact else 34
-    if len(title) > max_title:
-        title = title[: max_title - 2] + ".."
+    title = _trim_at_clause(_clean_title(it.get("title", "")), 28 if compact else 36)
     dday = _short_dday(it)
     head = f"{idx}. {title}" + (f" ({dday})" if dday else "")
 
     lines = [head]
-    deliv = str(it.get("deliverable_detail") or "").strip()
+    deliv = _trim_at_clause(it.get("deliverable_detail") or "", 28 if compact else 38)
     if deliv:
-        lim = 28 if compact else 36
-        if len(deliv) > lim:
-            deliv = deliv[: lim - 2] + ".."
         lines.append(f"- 제작: {deliv}")
 
     prize = _compact_prizes(it, max_len=34 if compact else 44)
     if prize:
         lines.append(f"- 상금: {prize}")
 
-    elig = str(it.get("eligibility_detail") or "").strip()
+    elig = _trim_at_clause(it.get("eligibility_detail") or "", 30)
     if not compact and elig:
-        if len(elig) > 30:
-            elig = elig[:28] + ".."
         lines.append(f"- 자격: {elig}")
 
     if len(lines) == 1:
@@ -257,6 +286,78 @@ def _format_contest_block(idx: int, it: Dict[str, Any], compact: bool = False) -
     return "\n".join(lines)
 
 
+KAKAO_COMPOSER_PROMPT = """당신은 카카오톡 '나에게 보내기' 공모전 브리핑 카피라이터입니다.
+입력된 부문별 공모전 목록을 아래 규칙에 맞춰 **문장이 절대 중간에 끊기지 않고(`..`, `...` 절대 금지!) 핵심이 100% 완결된** 카카오톡 말풍선 배열(JSON 문자열 배열)로 작성하세요.
+
+[필수 규칙]
+1. 각 말풍선은 반드시 **공백·줄바꿈 포함 190자 이하**여야 합니다 (카카오 200자 제한).
+2. **말줄임표(`..`, `...`, `…`)를 절대 쓰지 마세요.** 긴 표현은 뜻을 살려 자연스러운 짧은 명사구/완결 문장으로 깔끔하게 요약하세요.
+   - 금액은 간결하게: `100,000원` → `10만원`, `총상금 $30,000 (약 4,200만 원)` → `총 $30,000(약 4,200만원)`
+   - 영문 중복 괄호 제거: `Twilio Voice AI 해커톤 (Twilio Voice AI Hackathon)` → `Twilio Voice AI 해커톤`
+3. **부문별로 말풍선을 분리**하세요. 각 말풍선 첫 줄은 `[AI필수 | 부문명] YYYY-MM-DD (N건)` 형식으로 시작하세요.
+   - 한 부문에 공고가 여러 개여서 190자를 넘을 것 같으면, 무리하게 자르지 말고 `[AI필수 | 부문명 2]`로 말풍선을 깔끔하게 나누세요 (최대 6통).
+4. PC 카카오톡 이모지 깨짐 방지를 위해 이모지를 쓰지 말고 `- 제작:`, `- 상금:`, `- 자격:` 텍스트 태그를 쓰세요.
+   - 공고에 정보가 비어 있으면 `- 출처: 사이트명 (상세 요강 확인)`처럼 자연스럽게 적으세요.
+5. 반드시 JSON 문자열 배열 `["말풍선1", "말풍선2"]` 만 출력하세요 (설명·마크다운 금지).
+"""
+
+
+def _compose_with_deepseek(
+    grouped: Dict[str, List[Dict[str, Any]]],
+    ordered_sectors: List[str],
+    today_s: str,
+    filter_label: str,
+    max_messages: int,
+) -> Optional[List[str]]:
+    try:
+        from backend.worker.llm_client import OpenCodeDeepSeekClient
+
+        payload = {
+            "date": today_s,
+            "filter_label": filter_label or "AI필수",
+            "max_messages": max_messages,
+            "sectors": [
+                {
+                    "sector": sec,
+                    "contests": [
+                        {
+                            "title": _clean_title(it.get("title", "")),
+                            "dday": _short_dday(it),
+                            "source": _clean_source(it.get("primary_source_name", "")),
+                            "deliverable": str(it.get("deliverable_detail") or "").strip(),
+                            "prizes": _compact_prizes(it, max_len=80),
+                            "eligibility": str(it.get("eligibility_detail") or "").strip(),
+                        }
+                        for it in grouped[sec]
+                    ],
+                }
+                for sec in ordered_sectors
+            ],
+        }
+        client = OpenCodeDeepSeekClient()
+        parsed, _ = client.complete_json(
+            system_prompt=KAKAO_COMPOSER_PROMPT,
+            user_prompt=json.dumps(payload, ensure_ascii=False),
+            task_type="kakao_compose",
+            items_count=sum(len(grouped[s]) for s in ordered_sectors),
+            timeout_sec=60,
+        )
+        if isinstance(parsed, dict):
+            parsed = parsed.get("messages") or parsed.get("results")
+        if not isinstance(parsed, list) or not parsed:
+            return None
+
+        cleaned: List[str] = []
+        for m in parsed[:max_messages]:
+            s = str(m or "").strip()
+            if not s or len(s) > 198 or ".." in s or "…" in s:
+                return None
+            cleaned.append(s)
+        return cleaned if cleaned else None
+    except Exception:
+        return None
+
+
 def format_daily_messages(
     new_items: List[Dict[str, Any]],
     total_active: int = 0,
@@ -264,10 +365,12 @@ def format_daily_messages(
     max_messages: int = 6,
     filter_label: str = "",
     total_new_before_filter: Optional[int] = None,
+    use_llm: bool = True,
 ) -> List[str]:
     """
-    Style A: Group new contests by sector (부문별 말풍선 1통씩 분리) with intuitive
-    제작 / 상금 / 자격 lines, strictly obeying KakaoTalk's 200-char limit (<=195 chars).
+    Style A: Group new contests by sector (부문별 말풍선 1통씩 분리) with complete,
+    zero-ellipsis sentences via DeepSeek V4.1 (with clean clause-boundary fallback),
+    strictly obeying KakaoTalk's 200-char limit (<=195 chars).
     """
     today_s = run_date or date.today().isoformat()
     prefix = f"{filter_label} " if filter_label else ""
@@ -293,6 +396,19 @@ def format_daily_messages(
         grouped.setdefault(sec, []).append(it)
 
     ordered_sectors = [s for s in sector_order if s in grouped]
+
+    # Prefer DeepSeek V4.1 clean complete-sentence composition (zero '..' cut-offs)
+    if use_llm:
+        llm_msgs = _compose_with_deepseek(
+            grouped=grouped,
+            ordered_sectors=ordered_sectors,
+            today_s=today_s,
+            filter_label=filter_label,
+            max_messages=max_messages,
+        )
+        if llm_msgs:
+            return llm_msgs
+
     messages: List[str] = []
     included_total = 0
     tag_prefix = f"{filter_label} | " if filter_label else ""
@@ -308,15 +424,13 @@ def format_daily_messages(
 
         for idx, it in enumerate(sec_items, 1):
             block = _format_contest_block(idx, it, compact=compact)
-            sep = "\n\n" if cur == header or cur.endswith(")") else "\n\n"
-            candidate = f"{cur}{sep}{block}"
+            candidate = f"{cur}\n\n{block}"
             if len(candidate) <= MAX_TEXT_LEN:
                 cur = candidate
                 included_total += 1
             else:
-                # Try compact variant before splitting bubble
                 block_c = _format_contest_block(idx, it, compact=True)
-                cand_c = f"{cur}\n{block_c}"
+                cand_c = f"{cur}\n\n{block_c}"
                 if len(cand_c) <= MAX_TEXT_LEN:
                     cur = cand_c
                     included_total += 1
@@ -329,7 +443,7 @@ def format_daily_messages(
                     part_num += 1
                     sub_hdr = f"[{tag_prefix}{sec} {part_num}]"
                     cand_new = f"{sub_hdr}\n\n{block_c}"
-                    cur = cand_new[:MAX_TEXT_LEN]
+                    cur = _trim_at_clause(cand_new, MAX_TEXT_LEN)
                     included_total += 1
 
         if cur and len(messages) < max_messages:
@@ -337,11 +451,9 @@ def format_daily_messages(
 
     remaining = len(new_items) - included_total
     if remaining > 0 and messages:
-        tail = f"\n...외 {prefix}신규 {remaining}건은 사이트 확인"
+        tail = f"\n외 {prefix}신규 {remaining}건은 사이트 확인"
         if len(messages[-1]) + len(tail) <= MAX_TEXT_LEN:
             messages[-1] = messages[-1] + tail
-        else:
-            messages[-1] = messages[-1][: MAX_TEXT_LEN - len(tail)] + tail
 
     return messages
 
